@@ -5,7 +5,7 @@
   --verde-agua: #00ac9c;
   --verde-escuro: #00796e;
   --tinta: #10201d;
-  --tinta-suave: #5b6b68;
+  --tinta-suave: #4a5856;
   --linha: #dde6e4;
   --fundo: #f4f8f7;
   --branco: #ffffff;
@@ -20,6 +20,17 @@
   background: var(--fundo);
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Tamanho da letra: o botão "Aa Letra" muda para grande ou muito grande */
+html {
+  font-size: 17px;
+}
+html[data-letra='grande'] {
+  font-size: 19.5px;
+}
+html[data-letra='enorme'] {
+  font-size: 22px;
 }
 
 * {
@@ -73,8 +84,8 @@ form {
 label {
   display: grid;
   gap: 0.3rem;
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 700;
+  font-size: 1rem;
 }
 input,
 select,
@@ -84,10 +95,10 @@ textarea {
   color: inherit;
   width: 100%;
   padding: 0.75rem 0.85rem;
-  border: 1.5px solid var(--linha);
-  border-radius: 10px;
+  border: 2px solid #c9d6d3;
+  border-radius: 12px;
   background: var(--branco);
-  min-height: 48px;
+  min-height: 3.1rem;
 }
 textarea {
   resize: vertical;
@@ -171,8 +182,8 @@ fieldset.escolhas legend {
   font-weight: 600;
   border: none;
   border-radius: 10px;
-  padding: 0.65rem 1rem;
-  min-height: 44px;
+  padding: 0.65rem 1.1rem;
+  min-height: 3rem;
   cursor: pointer;
   text-decoration: none;
   transition: filter 0.15s;
@@ -204,8 +215,8 @@ fieldset.escolhas legend {
 }
 .botao.grande {
   width: 100%;
-  min-height: 52px;
-  font-size: 1.05rem;
+  min-height: 3.4rem;
+  font-size: 1.1rem;
 }
 .link {
   background: none;
@@ -398,9 +409,10 @@ fieldset.escolhas legend {
 }
 .chip {
   font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  padding: 0.45rem 0.85rem;
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0.55rem 1rem;
+  min-height: 2.75rem;
   border-radius: 999px;
   border: 1.5px solid var(--linha);
   background: var(--branco);
@@ -498,10 +510,23 @@ fieldset.escolhas legend {
 
 /* ---------- Detalhe ---------- */
 .voltar {
-  display: inline-block;
-  margin-bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 1.1rem 0.6rem 0.9rem;
+  min-height: 3rem;
+  border-radius: 999px;
+  background: var(--branco);
+  border: 2px solid var(--verde-agua);
+  color: var(--verde-escuro);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.voltar span {
+  font-size: 1.3rem;
+  line-height: 1;
 }
 .painel-bloco {
   background: var(--branco);
@@ -774,4 +799,553 @@ fieldset.escolhas legend {
 }
 .pedidos .acoes .botao {
   flex: 1;
+}
+
+
+/* =====================================================================
+   Etapa 2 — Área do membro e área da equipe
+   Pensado para todas as idades: letra grande, botões altos, contraste
+   forte e sempre texto junto com os ícones.
+   ===================================================================== */
+.topo-marca {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.topo-marca strong {
+  font-size: 1.05rem;
+}
+.topo-marca span {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topo-botoes {
+  display: flex;
+  gap: 0.4rem;
+  flex: none;
+}
+.topo-botao {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--branco);
+  background: rgb(255 255 255 / 14%);
+  border: 2px solid rgb(255 255 255 / 75%);
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.topo-botao.ativo {
+  background: var(--branco);
+  color: var(--verde-escuro);
+}
+.painel-letra {
+  background: var(--branco);
+  border-bottom: 1px solid var(--linha);
+  padding: 0.75rem 1rem;
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.painel-letra > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.letra-opcao {
+  font: inherit;
+  font-weight: 700;
+  border: 2px solid var(--linha);
+  background: var(--branco);
+  color: var(--tinta);
+  border-radius: 12px;
+  min-height: 3rem;
+  padding: 0.3rem;
+  cursor: pointer;
+}
+.letra-opcao.letra-grande {
+  font-size: 1.12rem;
+}
+.letra-opcao.letra-enorme {
+  font-size: 1.25rem;
+}
+.letra-opcao.ativo {
+  border-color: var(--verde-agua);
+  background: #e9faf5;
+  color: var(--verde-escuro);
+}
+
+/* Troca entre as duas áreas */
+.areas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--branco);
+  border-bottom: 1px solid var(--linha);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.areas a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-align: center;
+  min-height: 3.1rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 12px;
+  border: 2px solid var(--linha);
+  color: var(--tinta-suave);
+  font-weight: 700;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.areas a.ativo {
+  background: var(--verde-escuro);
+  border-color: var(--verde-escuro);
+  color: var(--branco);
+}
+
+.tela h1 {
+  font-size: 1.6rem;
+}
+.saudacao {
+  margin: 0.25rem 0 1rem;
+}
+.saudacao h1 {
+  font-size: 1.75rem;
+}
+.saudacao p {
+  font-size: 1.1rem;
+  color: var(--tinta-suave);
+  margin: 0;
+}
+.parabens {
+  background: #fff6d6;
+  border: 2px solid #f0d77a;
+  border-radius: var(--raio);
+  padding: 0.9rem 1rem;
+  font-size: 1.05rem;
+}
+.carregando {
+  padding: 2rem 0;
+}
+
+/* Botões grandes da tela inicial */
+.blocos {
+  display: grid;
+  gap: 0.75rem;
+}
+.bloco {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: var(--branco);
+  border: 2px solid var(--linha);
+  border-radius: 18px;
+  padding: 1rem;
+  min-height: 5.2rem;
+  color: var(--tinta);
+  text-decoration: none;
+  box-shadow: var(--sombra);
+}
+.bloco:active {
+  transform: scale(0.99);
+}
+.bloco.destaque {
+  border-color: var(--verde-agua);
+  background: #f0fcf8;
+}
+.bloco-icone {
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.75rem;
+  background: #e9faf5;
+}
+.bloco-texto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.bloco-texto strong {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+.bloco-texto span {
+  color: var(--tinta-suave);
+  line-height: 1.35;
+}
+.bloco-seta {
+  flex: none;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--verde-agua);
+  font-weight: 300;
+}
+
+.titulo-secao {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.6rem;
+}
+.titulo-com-botao {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.titulo-com-botao h1 {
+  margin: 0;
+}
+.vazio.pequeno-vazio {
+  padding: 0.75rem 0;
+  text-align: left;
+}
+.busca-grande {
+  font-size: 1.05rem;
+  margin-bottom: 0.6rem;
+}
+.chip-numero {
+  margin-left: 0.4rem;
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+/* Cartões de pessoas e ministérios */
+.cartoes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.cartao-pessoa {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 0.85rem;
+  border: 2px solid transparent;
+}
+.cartao-pessoa.hoje {
+  border-color: #f0d77a;
+  background: #fffbea;
+}
+.cartao-pessoa > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.cartao-pessoa strong {
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.link-cartao {
+  color: inherit;
+  text-decoration: none;
+}
+.avatar {
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--verde) 0%, var(--verde-agua) 100%);
+  color: var(--branco);
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+.cartao-acoes {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: end;
+  flex: none;
+}
+.cartao-pessoa .botao.whatsapp {
+  flex: none;
+}
+.tag-niver {
+  color: #8a5a00;
+  font-weight: 700;
+}
+.situacao {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+}
+.situacao-membro {
+  background: #e9faf5;
+  color: var(--verde-escuro);
+}
+.situacao-congregado {
+  background: #e6f0ff;
+  color: #1e4f99;
+}
+.situacao-visitante {
+  background: #fff1e6;
+  color: #9a3c06;
+}
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin: 0.25rem 0 1rem;
+}
+
+.cartao-ministerio {
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.cartao-ministerio p {
+  margin: 0;
+}
+.ministerio-cabeca,
+.ministerio-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.ministerio-titulo {
+  margin-bottom: 0.5rem;
+}
+.ministerio-titulo h1 {
+  margin: 0;
+}
+.ministerio-titulo p {
+  margin: 0.1rem 0 0;
+}
+.ministerio-cabeca > div {
+  display: grid;
+  gap: 0.1rem;
+}
+.ministerio-cabeca strong {
+  font-size: 1.15rem;
+}
+.ministerio-cabeca span {
+  color: var(--tinta-suave);
+}
+.ministerio-icone {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  border-radius: 14px;
+  background: #e9faf5;
+}
+.ministerio-icone.grande {
+  width: 3.6rem;
+  height: 3.6rem;
+  font-size: 2rem;
+}
+.lider-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid var(--linha);
+  padding-top: 0.7rem;
+}
+
+/* Formulários das áreas */
+.form-grande {
+  gap: 1rem;
+}
+.form-grande h2 {
+  margin: 0.5rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--linha);
+}
+.form-grande h2:first-child {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+.info-fixa {
+  margin-top: 1.25rem;
+}
+.quebra {
+  overflow-wrap: anywhere;
+}
+.destaque-suave {
+  border: 2px solid #b8ece0;
+}
+.lista-vinculos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+}
+.lista-vinculos li {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+.vinculo-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.vinculo-campos select {
+  flex: 1 1 12rem;
+  width: auto;
+}
+.vinculo-campos .check {
+  align-items: center;
+}
+.adicionar {
+  display: grid;
+  gap: 0.7rem;
+}
+.adicionar h3 {
+  margin: 0.75rem 0 0;
+}
+.link.perigo-link {
+  color: var(--perigo);
+  font-weight: 700;
+}
+.sugestoes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.sugestoes button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  min-height: 3rem;
+  border: 2px solid var(--linha);
+  border-radius: 12px;
+  background: var(--branco);
+  cursor: pointer;
+}
+
+/* Visitantes (Etapa 1) com letra maior */
+.item-linha strong {
+  font-size: 1.1rem;
+}
+.item-detalhes {
+  font-size: 0.95rem;
+}
+.item .botao.whatsapp {
+  font-size: 0.95rem;
+}
+
+/* Faixa do modo demonstração: escolher quem está usando */
+.ver-como {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: inherit;
+}
+.ver-como select {
+  width: auto;
+  min-height: 2.2rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.85rem;
+  border-color: #f0d77a;
+}
+.faixa-links {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Telas estreitas ou letra muito grande: tudo em uma coluna */
+@media (max-width: 520px) {
+  .topo-botao {
+    padding: 0.35rem 0.65rem;
+  }
+}
+html[data-letra='enorme'] .campos-lado,
+html[data-letra='grande'] .campos-lado {
+  grid-template-columns: 1fr;
+}
+html[data-letra='enorme'] .resumo {
+  grid-template-columns: 1fr;
+}
+html[data-letra='enorme'] .areas a > span:first-child {
+  display: none;
+}
+@media (max-width: 560px) {
+  .cartao-pessoa {
+    flex-wrap: wrap;
+  }
+  .cartao-acoes {
+    width: 100%;
+    justify-items: stretch;
+  }
+  .cartao-pessoa > .botao.whatsapp,
+  .cartao-acoes .botao.whatsapp {
+    width: 100%;
+  }
+}
+
+/* Cabeçalho: com letra maior, mostra só o nome da pessoa (o título some) */
+.topo-marca > div {
+  min-width: 0;
+}
+html[data-letra='grande'] .topo-marca strong,
+html[data-letra='enorme'] .topo-marca strong {
+  display: none;
+}
+html[data-letra='grande'] .topo-marca span,
+html[data-letra='enorme'] .topo-marca span {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.telefone {
+  white-space: nowrap;
+}
+html[data-letra='enorme'] .topo {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+html[data-letra='enorme'] .topo-marca {
+  flex: 1 1 100%;
+}
+html[data-letra='enorme'] .topo-botoes {
+  flex: 1 1 100%;
+}
+html[data-letra='enorme'] .topo-botao {
+  flex: 1;
+}
+.ver-como {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+.ver-como select {
+  max-width: 100%;
 }

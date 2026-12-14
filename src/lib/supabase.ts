@@ -9,7 +9,7 @@ export const supabase = MODO_DEMO
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
     })
 
-export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'pendente' | 'recusado'
+export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'membro' | 'pendente' | 'recusado'
 
 export type Perfil = {
   id: string
@@ -54,8 +54,62 @@ export const NOMES_PAPEL: Record<Papel, string> = {
   admin: 'Administrador (pastor)',
   secretaria: 'Secretaria',
   acolhimento: 'Acolhimento',
+  membro: 'Membro',
   pendente: 'Aguardando autorização',
   recusado: 'Acesso recusado',
+}
+
+export type Situacao = 'visitante' | 'congregado' | 'membro'
+export type Parentesco = 'responsavel' | 'conjuge' | 'filho' | 'outro'
+
+export type Pessoa = {
+  id: string
+  nome: string
+  whatsapp: string | null
+  email: string | null
+  nascimento: string | null // AAAA-MM-DD
+  bairro: string | null
+  situacao: Situacao
+  membro_desde: string | null
+  familia_id: string | null
+  parentesco: Parentesco | null
+  perfil_id: string | null
+  visitante_id: string | null
+  criado_em: string
+}
+
+export type Familia = { id: string; nome: string; criado_em: string }
+
+export type Ministerio = {
+  id: string
+  nome: string
+  descricao: string | null
+  icone: string | null
+  funcoes: string[]
+  ordem: number
+}
+
+export type MembroMinisterio = {
+  ministerio_id: string
+  pessoa_id: string
+  funcao: string | null
+  lider: boolean
+  desde: string
+}
+
+export type LiderMinisterio = { ministerio_id: string; pessoa_id: string; nome: string; whatsapp: string | null }
+
+export const NOMES_SITUACAO: Record<Situacao, string> = {
+  visitante: 'Visitante',
+  congregado: 'Congregado',
+  membro: 'Membro',
+}
+
+export const NOMES_PARENTESCO: Record<Parentesco, string> = {
+  responsavel: 'Responsável pela família',
+  conjuge: 'Cônjuge',
+  filho: 'Filho(a)',
+  outro: 'Outro parente',
 }
 
 export const NOMES_STATUS: Record<StatusVisitante, string> = {

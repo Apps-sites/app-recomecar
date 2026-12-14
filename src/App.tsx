@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import FaixaDemo from './components/FaixaDemo'
 import Layout from './components/Layout'
-import { AuthProvider, ehEquipe, useAuth } from './lib/auth'
+import { AuthProvider, ehAutorizado, useAcessos, useAuth, type Acessos } from './lib/auth'
 import CartaoVisitante from './pages/CartaoVisitante'
 import DetalheVisitante from './pages/DetalheVisitante'
 import Entrar from './pages/Entrar'
@@ -10,6 +10,16 @@ import Equipe from './pages/Equipe'
 import NovaSenha from './pages/NovaSenha'
 import Painel from './pages/Painel'
 import QrCode from './pages/QrCode'
+import Aniversarios from './pages/equipe/Aniversarios'
+import FichaPessoa from './pages/equipe/FichaPessoa'
+import InicioEquipe from './pages/equipe/InicioEquipe'
+import Ministerio from './pages/equipe/Ministerio'
+import Ministerios from './pages/equipe/Ministerios'
+import Pessoas from './pages/equipe/Pessoas'
+import InicioMembro from './pages/membro/InicioMembro'
+import MeusDados from './pages/membro/MeusDados'
+import MeusMinisterios from './pages/membro/MeusMinisterios'
+import MinhaFamilia from './pages/membro/MinhaFamilia'
 
 function Carregando() {
   return <p className="suave centro tela-cheia">Carregando…</p>
@@ -23,7 +33,7 @@ function AguardandoLiberacao() {
       <main className="publico">
         <section className="cartao">
           <h1>Acesso não autorizado</h1>
-          <p>O administrador não autorizou esta conta na área da equipe.</p>
+          <p>O administrador não autorizou esta conta no app.</p>
           <p className="suave">Se achar que foi um engano, fale com o pastor ou com a secretaria.</p>
           <button className="link" onClick={sair}>
             Sair
@@ -35,8 +45,8 @@ function AguardandoLiberacao() {
     <main className="publico">
       <section className="cartao">
         <h1>Quase lá{primeiro}!</h1>
-        <p>Sua conta foi criada. Agora o administrador precisa autorizar o seu acesso à área da equipe.</p>
-        <p className="suave">Assim que ele autorizar, toque em "Verificar de novo".</p>
+        <p>Sua conta foi criada. Agora o pastor ou a secretaria precisa autorizar o seu acesso ao app.</p>
+        <p className="suave">Assim que autorizarem, toque em "Verificar de novo".</p>
         <button className="botao principal grande" onClick={recarregarPerfil}>
           Verificar de novo
         </button>
@@ -48,20 +58,26 @@ function AguardandoLiberacao() {
   )
 }
 
-function SoEquipe({ children }: { children: ReactNode }) {
+function SoAutorizado({ children }: { children: ReactNode }) {
   const { carregando, sessao, perfil, recuperandoSenha } = useAuth()
   if (carregando) return <Carregando />
   if (!sessao) return <Navigate to="/entrar" replace />
   if (recuperandoSenha) return <Navigate to="/nova-senha" replace />
   if (!perfil) return <Carregando />
-  if (!ehEquipe(perfil)) return <AguardandoLiberacao />
+  if (!ehAutorizado(perfil)) return <AguardandoLiberacao />
   return <>{children}</>
 }
 
-function SoAdmin({ children }: { children: ReactNode }) {
-  const { perfil } = useAuth()
-  if (perfil?.papel !== 'admin') return <Navigate to="/" replace />
+/** Só abre a tela se a pessoa tiver aquele acesso; senão volta para o início */
+function Exige({ acesso, children }: { acesso: keyof Acessos; children: ReactNode }) {
+  const acessos = useAcessos()
+  if (!acessos[acesso]) return <Navigate to="/" replace />
   return <>{children}</>
+}
+
+function Inicio() {
+  const acessos = useAcessos()
+  return <Navigate to={acessos.equipe ? '/equipe' : '/membro'} replace />
 }
 
 export default function App() {
@@ -75,22 +91,28 @@ export default function App() {
           <Route path="/nova-senha" element={<NovaSenha />} />
           <Route
             element={
-              <SoEquipe>
+              <SoAutorizado>
                 <Layout />
-              </SoEquipe>
+              </SoAutorizado>
             }
           >
-            <Route path="/" element={<Painel />} />
-            <Route path="/visitante/:id" element={<DetalheVisitante />} />
-            <Route path="/qrcode" element={<QrCode />} />
-            <Route
-              path="/equipe"
-              element={
-                <SoAdmin>
-                  <Equipe />
-                </SoAdmin>
-              }
-            />
+            <Route path="/" element={<Inicio />} />
+            {/* Área do membro */}
+            <Route path="/membro" element={<InicioMembro />} />
+            <Route path="/membro/dados" element={<MeusDados />} />
+            <Route path="/membro/familia" element={<MinhaFamilia />} />
+            <Route path="/membro/ministerios" element={<MeusMinisterios />} />
+            {/* Área da equipe */}
+            <Route path="/equipe" element={<Exige acesso="equipe"><InicioEquipe /></Exige>} />
+            <Route path="/equipe/visitantes" element={<Exige acesso="visitantes"><Painel /></Exige>} />
+            <Route path="/equipe/visitantes/:id" element={<Exige acesso="visitantes"><DetalheVisitante /></Exige>} />
+            <Route path="/equipe/qrcode" element={<Exige acesso="visitantes"><QrCode /></Exige>} />
+            <Route path="/equipe/pessoas" element={<Exige acesso="secretaria"><Pessoas /></Exige>} />
+            <Route path="/equipe/pessoas/:id" element={<Exige acesso="secretaria"><FichaPessoa /></Exige>} />
+            <Route path="/equipe/ministerios" element={<Exige acesso="ministerios"><Ministerios /></Exige>} />
+            <Route path="/equipe/ministerios/:id" element={<Exige acesso="ministerios"><Ministerio /></Exige>} />
+            <Route path="/equipe/aniversarios" element={<Exige acesso="ministerios"><Aniversarios /></Exige>} />
+            <Route path="/equipe/acessos" element={<Exige acesso="admin"><Equipe /></Exige>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

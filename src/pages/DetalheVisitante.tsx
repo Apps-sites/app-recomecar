@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useAuth } from '../lib/auth'
+import { Voltar } from '../components/Blocos'
+import { useAcessos, useAuth } from '../lib/auth'
 import { dataHora, quando } from '../lib/datas'
 import {
   NOMES_CONTATO,
@@ -9,6 +10,7 @@ import {
   traduzErro,
   type Contato,
   type Perfil,
+  type Pessoa,
   type StatusVisitante,
   type TipoContato,
   type Visitante,
@@ -19,6 +21,9 @@ export default function DetalheVisitante() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { perfil } = useAuth()
+  const acessos = useAcessos()
+  const [cadastro, setCadastro] = useState<Pessoa | null>(null)
+  const [situacaoNova, setSituacaoNova] = useState<'congregado' | 'membro' | 'visitante'>('congregado')
   const [v, setV] = useState<Visitante | null>(null)
   const [contatos, setContatos] = useState<Contato[]>([])
   const [equipe, setEquipe] = useState<Perfil[]>([])
@@ -41,8 +46,12 @@ export default function DetalheVisitante() {
     setV((rv.data as Visitante | null) ?? null)
     setContatos((rc.data as Contato[]) ?? [])
     setEquipe((rp.data as Perfil[]) ?? [])
+    if (acessos.secretaria) {
+      const rpe = await supabase.from('pessoas').select('*').eq('visitante_id', id).maybeSingle()
+      setCadastro((rpe.data as Pessoa | null) ?? null)
+    }
     setCarregando(false)
-  }, [id])
+  }, [id, acessos.secretaria])
 
   useEffect(() => {
     carregar()
@@ -80,12 +89,25 @@ export default function DetalheVisitante() {
     await registrar(tipo, nota)
   }
 
+  async function cadastrarNaIgreja() {
+    if (!v) return
+    setErro('')
+    const r = await supabase
+      .from('pessoas')
+      .insert({ nome: v.nome, whatsapp: v.whatsapp, bairro: v.bairro, situacao: situacaoNova, visitante_id: v.id })
+      .select()
+      .maybeSingle()
+    if (r.error || !r.data) return setErro(traduzErro(r.error?.message))
+    if (v.status !== 'arquivado') await alterar({ status: 'integrando' })
+    navigate(`/equipe/pessoas/${(r.data as Pessoa).id}`)
+  }
+
   async function excluir() {
     if (!v) return
     if (!confirm(`Excluir definitivamente os dados de ${v.nome}? Isso não pode ser desfeito.`)) return
     const { error } = await supabase.from('visitantes').delete().eq('id', v.id)
     if (error) return setErro(traduzErro(error.message))
-    navigate('/', { replace: true })
+    navigate('/equipe/visitantes', { replace: true })
   }
 
   if (carregando) return <p className="suave centro">Carregando…</p>
@@ -93,17 +115,15 @@ export default function DetalheVisitante() {
     return (
       <div>
         <p className="vazio">Visitante não encontrado.</p>
-        <Link to="/">← Voltar</Link>
+        <Link to="/equipe/visitantes">← Voltar</Link>
       </div>
     )
 
   const nomeDe = (uid: string | null) => equipe.find((p) => p.id === uid)?.nome || 'Alguém da equipe'
 
   return (
-    <div className="detalhe">
-      <Link to="/" className="voltar">
-        ← Visitantes
-      </Link>
+    <div className="tela detalhe">
+      <Voltar para="/equipe/visitantes" texto="Visitantes" />
 
       <section className="painel-bloco">
         <h1>{v.nome}</h1>
@@ -237,6 +257,35 @@ export default function DetalheVisitante() {
           </ul>
         )}
       </section>
+
+      {acessos.secretaria && (
+        <section className="painel-bloco destaque-suave">
+          <h2>Cadastro na igreja</h2>
+          {cadastro ? (
+            <>
+              <p>✓ {v.nome} já tem cadastro na igreja.</p>
+              <Link to={`/equipe/pessoas/${cadastro.id}`} className="botao secundario grande">
+                Abrir o cadastro
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="suave">Quando a pessoa começar a frequentar, crie o cadastro dela com um toque, sem digitar tudo de novo.</p>
+              <label>
+                Cadastrar como
+                <select value={situacaoNova} onChange={(e) => setSituacaoNova(e.target.value as typeof situacaoNova)}>
+                  <option value="congregado">Congregado</option>
+                  <option value="membro">Membro</option>
+                  <option value="visitante">Visitante</option>
+                </select>
+              </label>
+              <button className="botao principal grande" onClick={cadastrarNaIgreja}>
+                Cadastrar na igreja
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       {perfil?.papel === 'admin' && (
         <section className="painel-bloco perigo">

@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Voltar } from '../components/Blocos'
 import { useAuth } from '../lib/auth'
 import { quando } from '../lib/datas'
 import { avisarPedidosMudaram } from '../lib/pedidos'
 import { NOMES_PAPEL, supabase, traduzErro, type Papel, type Perfil } from '../lib/supabase'
 
-type PapelEquipe = 'admin' | 'secretaria' | 'acolhimento'
+type PapelEquipe = 'membro' | 'acolhimento' | 'secretaria' | 'admin'
 type Convite = { email: string; papel: PapelEquipe; criado_em: string }
 
-const PAPEIS_EQUIPE: PapelEquipe[] = ['acolhimento', 'secretaria', 'admin']
+const PAPEIS_EQUIPE: PapelEquipe[] = ['membro', 'acolhimento', 'secretaria', 'admin']
 
 const DESCRICAO: Record<PapelEquipe, string> = {
-  acolhimento: 'Vê e acompanha os visitantes.',
-  secretaria: 'Vê e acompanha os visitantes.',
+  membro: 'Vê só a área do membro: os próprios dados, a família e os ministérios. Se for líder de um ministério, vê também a equipe dele.',
+  acolhimento: 'Área do membro + acompanha os visitantes.',
+  secretaria: 'Área do membro + visitantes + cadastra pessoas, famílias e ministérios.',
   admin: 'Acesso total, inclusive autorizar contas.',
 }
 
@@ -21,7 +23,7 @@ export default function Equipe() {
   const [convites, setConvites] = useState<Convite[]>([])
   const [escolha, setEscolha] = useState<Record<string, PapelEquipe>>({})
   const [email, setEmail] = useState('')
-  const [papel, setPapel] = useState<PapelEquipe>('acolhimento')
+  const [papel, setPapel] = useState<PapelEquipe>('membro')
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
 
@@ -54,8 +56,8 @@ export default function Equipe() {
   }
 
   function autorizar(p: Perfil) {
-    const papelEscolhido = escolha[p.id] ?? 'acolhimento'
-    if (papelEscolhido === 'admin' && !confirm(`Dar acesso de ADMINISTRADOR para ${p.nome || p.email}? Ele poderá autorizar outras contas.`))
+    const papelEscolhido = escolha[p.id] ?? 'membro'
+    if (papelEscolhido === 'admin' && !confirm(`Dar acesso de ADMINISTRADOR para ${p.nome || p.email}? Essa pessoa poderá autorizar outras contas.`))
       return
     mudarPapel(p, papelEscolhido, `${p.nome || p.email} agora tem acesso como ${NOMES_PAPEL[papelEscolhido]}.`)
   }
@@ -82,11 +84,17 @@ export default function Equipe() {
   }
 
   const pendentes = perfis.filter((p) => p.papel === 'pendente')
-  const equipe = perfis.filter((p) => p.papel === 'admin' || p.papel === 'secretaria' || p.papel === 'acolhimento')
+  const ordemPapel: Record<string, number> = { admin: 0, secretaria: 1, acolhimento: 2, membro: 3 }
+  const equipe = perfis
+    .filter((p) => p.papel in ordemPapel)
+    .sort((a, b) => ordemPapel[a.papel] - ordemPapel[b.papel] || (a.nome || '').localeCompare(b.nome || ''))
   const recusados = perfis.filter((p) => p.papel === 'recusado')
 
   return (
-    <div>
+    <div className="tela">
+      <Voltar para="/equipe" texto="Área da equipe" />
+      <h1>Acessos ao app</h1>
+      <p className="suave">Quem pode entrar no app e o que cada pessoa vê.</p>
       {aviso && <p className="aviso bloco-aviso">{aviso}</p>}
       {erro && <p className="erro bloco-aviso">{erro}</p>}
 
@@ -96,7 +104,7 @@ export default function Equipe() {
           <p className="suave">Nenhuma conta aguardando autorização.</p>
         ) : (
           <>
-            <p className="suave">Confira se conhece a pessoa antes de autorizar. Ela só vê os visitantes depois disso.</p>
+            <p className="suave">Confira se conhece a pessoa antes de autorizar. Ela só entra no app depois disso. Na dúvida, autorize como Membro.</p>
             <ul className="pedidos">
               {pendentes.map((p) => (
                 <li key={p.id}>
@@ -108,7 +116,7 @@ export default function Equipe() {
                   <label className="pedido-papel">
                     Autorizar como
                     <select
-                      value={escolha[p.id] ?? 'acolhimento'}
+                      value={escolha[p.id] ?? 'membro'}
                       onChange={(e) => setEscolha({ ...escolha, [p.id]: e.target.value as PapelEquipe })}
                     >
                       {PAPEIS_EQUIPE.map((x) => (
@@ -117,7 +125,7 @@ export default function Equipe() {
                         </option>
                       ))}
                     </select>
-                    <span className="suave pequeno">{DESCRICAO[escolha[p.id] ?? 'acolhimento']}</span>
+                    <span className="suave pequeno">{DESCRICAO[escolha[p.id] ?? 'membro']}</span>
                   </label>
                   <div className="acoes">
                     <button className="botao principal" onClick={() => autorizar(p)}>
@@ -135,7 +143,7 @@ export default function Equipe() {
       </section>
 
       <section className="painel-bloco">
-        <h2>Equipe autorizada</h2>
+        <h2>Quem tem acesso</h2>
         <ul className="lista-equipe">
           {equipe.map((p) => (
             <li key={p.id}>

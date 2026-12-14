@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Voltar } from '../components/Blocos'
 import { DIAS_PARA_PENDENCIA } from '../config'
 import { useAuth } from '../lib/auth'
 import { usePedidosDeAcesso } from '../lib/pedidos'
@@ -86,11 +87,13 @@ export default function Painel() {
   }, [visitantes, filtro, soMeus, busca, perfil])
 
   return (
-    <div>
+    <div className="tela">
+      <Voltar para="/equipe" texto="Área da equipe" />
+      <h1>Visitantes</h1>
       {pedidos > 0 && (
-        <Link to="/equipe" className="alerta-pedidos">
+        <Link to="/equipe/acessos" className="alerta-pedidos">
           <strong>
-            {pedidos === 1 ? '1 pessoa pediu' : `${pedidos} pessoas pediram`} acesso à equipe
+            {pedidos === 1 ? '1 pessoa pediu' : `${pedidos} pessoas pediram`} acesso ao app
           </strong>
           <span>Toque para autorizar →</span>
         </Link>
@@ -136,7 +139,7 @@ export default function Painel() {
       <ul className="lista">
         {lista.map((v) => (
           <li key={v.id} className={atrasado(v) ? 'item atrasado' : 'item'}>
-            <Link to={`/visitante/${v.id}`} className="item-corpo">
+            <Link to={`/equipe/visitantes/${v.id}`} className="item-corpo">
               <div className="item-linha">
                 <strong>{v.nome}</strong>
                 <span className={`status status-${v.status}`}>{NOMES_STATUS[v.status]}</span>

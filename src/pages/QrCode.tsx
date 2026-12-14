@@ -1,5 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import logo from '../assets/logo.png'
+import { Voltar } from '../components/Blocos'
 
 export function urlCartaoVisitante(): string {
   return window.location.origin + window.location.pathname + '#/visitante'
@@ -8,7 +9,10 @@ export function urlCartaoVisitante(): string {
 export default function QrCode() {
   const url = urlCartaoVisitante()
   return (
-    <div>
+    <div className="tela">
+      <div className="nao-imprimir">
+        <Voltar para="/equipe" texto="Área da equipe" />
+      </div>
       <div className="nao-imprimir painel-bloco">
         <h1>QR Code da recepção</h1>
         <p className="suave">

@@ -37,3 +37,24 @@ export function linkWhatsapp(telefone: string, texto: string): string {
   if (MODO_DEMO) return `https://wa.me/?text=${encodeURIComponent(texto)}`
   return `https://wa.me/${numeroWhatsapp(telefone)}?text=${encodeURIComponent(texto)}`
 }
+
+export function mensagemParabens(aniversariante: string, quemEnvia: string): string {
+  const eu = primeiroNome(quemEnvia)
+  return (
+    `Feliz aniversário, ${primeiroNome(aniversariante)}! 🎉 ` +
+    `Que Deus te abençoe com saúde, paz e muita alegria neste novo ano de vida. ` +
+    `Você é muito especial para a nossa igreja! 💚` +
+    (eu ? `\n\nCom carinho, ${eu} — ${IGREJA.nome}` : '')
+  )
+}
+
+export function mensagemQueroServir(lider: string, ministerio: string, eu: string): string {
+  return (
+    `Olá, ${primeiroNome(lider)}! Aqui é ${primeiroNome(eu) || 'um irmão da igreja'}. ` +
+    `Tenho vontade de servir no ministério ${ministerio}. Podemos conversar? 🙏`
+  )
+}
+
+export function mensagemParaEquipe(pessoa: string, ministerio: string, quemEnvia: string): string {
+  return `Olá, ${primeiroNome(pessoa)}! Aqui é ${primeiroNome(quemEnvia)}, do ministério ${ministerio}. `
+}

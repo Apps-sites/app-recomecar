@@ -1,5 +1,5 @@
 import { MODO_DEMO } from '../config'
-import { recomecarDemonstracao } from '../lib/demo'
+import { personaDemo, PERSONAS_DEMO, recomecarDemonstracao, trocarPersonaDemo } from '../lib/demo'
 
 export default function FaixaDemo() {
   if (!MODO_DEMO) return null
@@ -9,16 +9,32 @@ export default function FaixaDemo() {
     window.location.hash = '#/'
     window.location.reload()
   }
+  function verComo(id: string) {
+    trocarPersonaDemo(id)
+    window.location.hash = '#/'
+    window.location.reload()
+  }
   return (
     <div className="faixa-demo" role="note">
-      <strong>Modo demonstração</strong> · dados fictícios, nada é enviado
-      <span className="faixa-links">
+      <div>
+        <strong>Modo demonstração</strong> · dados fictícios, nada é enviado
+      </div>
+      <div className="faixa-links">
+        <label className="ver-como">
+          Ver como:
+          <select value={personaDemo()} onChange={(e) => verComo(e.target.value)}>
+            {PERSONAS_DEMO.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome}
+              </option>
+            ))}
+          </select>
+        </label>
         <a href="#/visitante">Cartão do visitante</a>
-        <a href="#/">Área da equipe</a>
         <button className="link" onClick={recomecar}>
           Recomeçar
         </button>
-      </span>
+      </div>
     </div>
   )
 }

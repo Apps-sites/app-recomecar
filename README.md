@@ -2,25 +2,43 @@
 
 App da **Igreja Batista Recomeçar** (Lajinha, Ibirité–MG): uma igreja que conhece, acolhe e cuida.
 
-Esta é a **Etapa 1 — Acolhimento de visitantes**:
+O app tem duas áreas, e quem é da equipe troca entre elas pelos botões no topo:
 
-- **Cartão do visitante** (`#/visitante`): o visitante aponta a câmera para o QR Code da recepção e deixa o contato, com a autorização da LGPD.
-- **Painel de acolhimento** (`#/`): lista de visitantes a contatar, com alerta de quem está há 2 dias ou mais sem retorno.
-- **Ficha do visitante**: status, responsável, mensagem de boas-vindas pronta para o WhatsApp e histórico de contatos.
-- **QR Code para imprimir** (`#/qrcode`).
-- **Equipe** (`#/equipe`, só administrador): libera acessos e convida pessoas.
+**Área do membro** (`#/membro`), para todos os autorizados:
+
+- **Meus dados:** a pessoa confere e corrige nome, WhatsApp, nascimento e bairro.
+- **Minha família:** quem é da família dela na igreja.
+- **Meus ministérios:** onde serve, contato do líder e botão "Quero servir" nos outros ministérios.
+
+**Área da equipe** (`#/equipe`), conforme o acesso:
+
+- **Visitantes** (Etapa 1): painel de acolhimento, ficha do visitante e botão "Cadastrar na igreja".
+- **Pessoas e famílias:** cadastro de todos, com situação (visitante, congregado, membro) e família.
+- **Ministérios:** os 13 ministérios, com líderes, equipe e funções.
+- **Aniversários:** próximos 7 dias e próximo mês, com botão de parabéns pelo WhatsApp.
+- **QR Code da recepção** e **Acessos ao app** (autorizar contas).
+
+O cartão do visitante (`#/visitante`) é público, sem login.
+
+Pensado para todas as idades: letra grande, botões altos e o botão **"Aa Letra"**, que deixa a letra
+Normal, Grande ou Muito grande (fica salvo no aparelho).
 
 ## Quem acessa o quê
 
-| Papel | Pode |
+| Acesso | Pode |
 | --- | --- |
-| Administrador (pastor) | Tudo, inclusive liberar acessos e excluir dados de visitantes |
-| Secretaria | Ver e acompanhar visitantes |
-| Acolhimento | Ver e acompanhar visitantes |
-| Aguardando liberação | Nada, até o pastor liberar |
+| Administrador (pastor) | Tudo, inclusive autorizar contas e excluir dados (LGPD) |
+| Secretaria | Área do membro + visitantes + pessoas, famílias e ministérios |
+| Acolhimento | Área do membro + visitantes |
+| Membro | Só a área do membro |
+| Líder de ministério | Não é um acesso: quem é marcado como "Líder" em um ministério passa a ver a equipe e os aniversários daquele ministério |
+| Aguardando autorização | Nada, até o administrador autorizar |
 | Visitante (sem login) | Só enviar o próprio cartão |
 
-A primeira conta criada no app vira administrador automaticamente. As outras ficam aguardando liberação, a não ser que tenham sido convidadas pela tela **Equipe**.
+Quando alguém autorizado entra pela primeira vez, o app liga a conta ao cadastro que a secretaria já fez
+**com o mesmo e-mail**. Se não houver cadastro, cria um novo com o nome da conta.
+
+A primeira conta criada no app vira administrador automaticamente. As outras ficam aguardando liberação, a não ser que tenham sido convidadas pela tela **Acessos ao app**.
 
 Essas regras ficam **no banco de dados** (Row Level Security do Supabase), em
 [`supabase/migrations/`](supabase/migrations). A chave que aparece em `src/config.ts` é a chave pública
@@ -29,7 +47,8 @@ Essas regras ficam **no banco de dados** (Row Level Security do Supabase), em
 ## Modo demonstração
 
 Enquanto `MODO_DEMO = true` em `src/config.ts`, o app usa dados fictícios guardados só no aparelho de quem testa
-(`src/lib/demo.ts`) e não fala com o banco de dados. Para o lançamento: mudar para `false`, liberar os cadastros
+(`src/lib/demo.ts`) e não fala com o banco de dados. Na faixa amarela, **"Ver como"** mostra o app pelos olhos do
+pastor, da secretaria, de um líder ou de um membro. Para o lançamento: mudar para `false`, liberar os cadastros
 no Supabase (Authentication → Sign In / Providers → "Allow new users to sign up") e publicar.
 
 ## Como o app funciona
@@ -57,7 +76,9 @@ Mudanças comuns:
 - **Dias até o alerta de pendência:** `src/config.ts`, `DIAS_PARA_PENDENCIA`.
 - **Texto de consentimento (LGPD):** `src/pages/CartaoVisitante.tsx`. Ao mudar o texto, aumente
   `CONSENTIMENTO_VERSAO` em `src/config.ts`, para saber qual versão cada pessoa aceitou.
-- **Cores:** início de `src/index.css`.
+- **Cores e tamanhos de letra:** início de `src/index.css`.
+- **Mensagens de aniversário e "Quero servir":** `src/lib/whatsapp.ts`.
+- **Ministérios e funções:** pela tela de ministérios no futuro; hoje, direto na tabela `ministerios` do Supabase.
 
 Mudanças no banco de dados entram como um novo arquivo em `supabase/migrations/`, numerado em sequência
 (`0002_...sql`), e são aplicadas no Supabase.
@@ -65,6 +86,8 @@ Mudanças no banco de dados entram como um novo arquivo em `supabase/migrations/
 ## LGPD
 
 - O visitante só envia o cartão se marcar a autorização. A versão do texto aceito fica registrada.
+- O membro vê só os próprios dados e os da família; o líder vê só a equipe dele; a secretaria vê todos.
+- O membro não consegue mudar a própria situação, família ou e-mail: isso é da secretaria.
 - Só a equipe liberada vê os dados. Ninguém de fora consegue ler a lista, nem com a chave pública.
 - Se a pessoa pedir, o administrador exclui todos os dados dela na ficha do visitante.
 - O formulário público aceita no máximo 60 cartões a cada 10 minutos, contra envios em massa.
