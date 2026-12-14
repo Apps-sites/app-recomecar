@@ -26,12 +26,18 @@ Essas regras ficam **no banco de dados** (Row Level Security do Supabase), em
 [`supabase/migrations/`](supabase/migrations). A chave que aparece em `src/config.ts` é a chave pública
 (publishable) e pode ficar no código: sem login de equipe, ela só permite enviar o cartão do visitante.
 
+## Modo demonstração
+
+Enquanto `MODO_DEMO = true` em `src/config.ts`, o app usa dados fictícios guardados só no aparelho de quem testa
+(`src/lib/demo.ts`) e não fala com o banco de dados. Para o lançamento: mudar para `false`, liberar os cadastros
+no Supabase (Authentication → Sign In / Providers → "Allow new users to sign up") e publicar.
+
 ## Como o app funciona
 
 | Parte | Onde |
 | --- | --- |
 | Telas (React + TypeScript + Vite) | `src/` |
-| Banco de dados, login e permissões | Supabase (servidor em São Paulo) |
+| Banco de dados, login e permissões | Supabase, projeto "Recomeçar Digital Sp" (região sa-east-1, São Paulo) |
 | Estrutura do banco | `supabase/migrations/*.sql` |
 | Publicação | GitHub Pages, automática a cada mudança na branch `main` (`.github/workflows/publicar.yml`) |
 

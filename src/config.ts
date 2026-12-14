@@ -5,8 +5,8 @@ export const MODO_DEMO = true
 // Configuração pública do app.
 // A chave "publishable" é pública por definição: a segurança dos dados
 // fica nas regras de acesso (RLS) do banco, em supabase/migrations.
-export const SUPABASE_URL = 'https://jtjvceylduibutujpbpe.supabase.co'
-export const SUPABASE_KEY = 'sb_publishable_FfaG1HGIeJnxZGmQLeyxCQ_TPhvQjmO'
+export const SUPABASE_URL = 'https://ihjozrpjbwivoxzixutd.supabase.co' // projeto em São Paulo (sa-east-1)
+export const SUPABASE_KEY = 'sb_publishable_MiiNC_7UKV7ot1l3s2Elug_TqFy8xY4'
 
 export const IGREJA = {
   nome: 'Igreja Batista Recomeçar',
