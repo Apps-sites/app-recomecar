@@ -1,3 +1,7 @@
+// Modo demonstração: dados fictícios, guardados só no aparelho de quem testa.
+// Mude para false quando o banco de dados real estiver pronto para o lançamento.
+export const MODO_DEMO = true
+
 // Configuração pública do app.
 // A chave "publishable" é pública por definição: a segurança dos dados
 // fica nas regras de acesso (RLS) do banco, em supabase/migrations.

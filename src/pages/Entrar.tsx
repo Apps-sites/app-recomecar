@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import logo from '../assets/logo.png'
-import { IGREJA, LOGIN_APPLE, LOGIN_GOOGLE } from '../config'
+import { IGREJA, LOGIN_APPLE, LOGIN_GOOGLE, MODO_DEMO } from '../config'
 import { useAuth } from '../lib/auth'
 import { supabase, traduzErro } from '../lib/supabase'
 
@@ -82,6 +82,9 @@ export default function Entrar() {
             ? 'Depois de criar a conta, o pastor libera o seu acesso.'
             : 'Para pastor, secretaria e equipe de acolhimento.'}
         </p>
+        {MODO_DEMO && (
+          <p className="aviso">Demonstração: qualquer botão entra como o pastor, sem precisar de senha.</p>
+        )}
         {modo !== 'esqueci' && (LOGIN_GOOGLE || LOGIN_APPLE) && (
           <div className="sociais">
             {LOGIN_GOOGLE && (

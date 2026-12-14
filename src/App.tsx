@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import FaixaDemo from './components/FaixaDemo'
 import Layout from './components/Layout'
 import { AuthProvider, ehEquipe, useAuth } from './lib/auth'
 import CartaoVisitante from './pages/CartaoVisitante'
@@ -53,6 +54,7 @@ export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
+        <FaixaDemo />
         <Routes>
           <Route path="/visitante" element={<CartaoVisitante />} />
           <Route path="/entrar" element={<Entrar />} />

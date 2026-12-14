@@ -1,4 +1,4 @@
-import { IGREJA } from '../config'
+import { IGREJA, MODO_DEMO } from '../config'
 
 /** Deixa só os números e garante o código do Brasil (55). */
 export function numeroWhatsapp(telefone: string): string {
@@ -32,5 +32,8 @@ export function mensagemBoasVindas(visitante: string, quemEnvia: string): string
 }
 
 export function linkWhatsapp(telefone: string, texto: string): string {
+  // Na demonstração os telefones são fictícios: o WhatsApp abre só com a mensagem,
+  // para escolher um contato, sem mandar nada para número de ninguém.
+  if (MODO_DEMO) return `https://wa.me/?text=${encodeURIComponent(texto)}`
   return `https://wa.me/${numeroWhatsapp(telefone)}?text=${encodeURIComponent(texto)}`
 }

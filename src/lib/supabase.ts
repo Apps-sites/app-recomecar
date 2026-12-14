@@ -1,10 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
-import { SUPABASE_KEY, SUPABASE_URL } from '../config'
+import { MODO_DEMO, SUPABASE_KEY, SUPABASE_URL } from '../config'
+import { criarClienteDemo } from './demo'
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  // PKCE: o retorno dos links de e-mail vem como ?code=, compatível com as rotas em #/
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
-})
+export const supabase = MODO_DEMO
+  ? criarClienteDemo()
+  : createClient(SUPABASE_URL, SUPABASE_KEY, {
+      // PKCE: o retorno dos links de e-mail vem como ?code=, compatível com as rotas em #/
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+    })
 
 export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'pendente'
 
