@@ -19,4 +19,4 @@ export const DIAS_PARA_PENDENCIA = 2
 // Formas de login da equipe (além de e-mail e senha).
 // Cada uma só funciona depois de configurada no Supabase (Authentication → Providers).
 export const LOGIN_GOOGLE = true
-export const LOGIN_APPLE = true
+export const LOGIN_APPLE = false // ligar quando a igreja tiver conta no Apple Developer Program
