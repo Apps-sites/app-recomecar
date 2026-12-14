@@ -21,7 +21,6 @@ import InicioEquipe from './pages/equipe/InicioEquipe'
 import Ministerio from './pages/equipe/Ministerio'
 import Ministerios from './pages/equipe/Ministerios'
 import Pessoas from './pages/equipe/Pessoas'
-import InicioMembro from './pages/membro/InicioMembro'
 import MeusDados from './pages/membro/MeusDados'
 import MeusMinisterios from './pages/membro/MeusMinisterios'
 import MinhaFamilia from './pages/membro/MinhaFamilia'
@@ -76,7 +75,7 @@ function SoAutorizado({ children }: { children: ReactNode }) {
 /** Só abre a tela se a pessoa tiver aquele acesso; senão volta para o início */
 function Exige({ acesso, children }: { acesso: keyof Acessos; children: ReactNode }) {
   const acessos = useAcessos()
-  if (!acessos[acesso]) return <Navigate to="/membro" replace />
+  if (!acessos[acesso]) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
@@ -94,6 +93,12 @@ export default function App() {
           <Route path="/visitante" element={<CartaoVisitante />} />
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/nova-senha" element={<NovaSenha />} />
+          {/* Área do membro: a página inicial escura + estas telas */}
+          <Route path="/membro" element={<SoAutorizado><Navigate to="/" replace /></SoAutorizado>} />
+          <Route path="/membro/dados" element={<SoAutorizado><MeusDados /></SoAutorizado>} />
+          <Route path="/membro/familia" element={<SoAutorizado><MinhaFamilia /></SoAutorizado>} />
+          <Route path="/membro/ministerios" element={<SoAutorizado><MeusMinisterios /></SoAutorizado>} />
+          {/* Área da equipe */}
           <Route
             element={
               <SoAutorizado>
@@ -101,12 +106,6 @@ export default function App() {
               </SoAutorizado>
             }
           >
-            {/* Área do membro */}
-            <Route path="/membro" element={<InicioMembro />} />
-            <Route path="/membro/dados" element={<MeusDados />} />
-            <Route path="/membro/familia" element={<MinhaFamilia />} />
-            <Route path="/membro/ministerios" element={<MeusMinisterios />} />
-            {/* Área da equipe */}
             <Route path="/equipe" element={<Exige acesso="equipe"><InicioEquipe /></Exige>} />
             <Route path="/equipe/visitantes" element={<Exige acesso="visitantes"><Painel /></Exige>} />
             <Route path="/equipe/visitantes/:id" element={<Exige acesso="visitantes"><DetalheVisitante /></Exige>} />

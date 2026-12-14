@@ -11,7 +11,7 @@ export default function FaixaDemo() {
   }
   function verComo(id: string) {
     trocarPersonaDemo(id)
-    window.location.hash = '#/membro'
+    window.location.hash = '#/'
     window.location.reload()
   }
   return (

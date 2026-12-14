@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Carregando, Voltar } from '../../components/Blocos'
+import { Carregando } from '../../components/Blocos'
 import { useAuth } from '../../lib/auth'
+import Publica from '../publico/Publica'
 import { supabase, type LiderMinisterio, type MembroMinisterio, type Ministerio } from '../../lib/supabase'
 import { linkWhatsapp, mensagemQueroServir, primeiroNome } from '../../lib/whatsapp'
 
@@ -36,9 +37,7 @@ export default function MeusMinisterios() {
   const outros = ministerios.filter((m) => !meus.some((x) => x.ministerio_id === m.id))
 
   return (
-    <div className="tela">
-      <Voltar para="/membro" texto="Início" />
-      <h1>Meus ministérios</h1>
+    <Publica titulo="Meus ministérios">
       {carregando && <Carregando />}
 
       {!carregando && (
@@ -119,6 +118,6 @@ export default function MeusMinisterios() {
           </ul>
         </>
       )}
-    </div>
+    </Publica>
   )
 }

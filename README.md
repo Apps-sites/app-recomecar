@@ -2,9 +2,15 @@
 
 App da **Igreja Batista Recomeçar** (Lajinha, Ibirité–MG): uma igreja que conhece, acolhe e cuida.
 
-O app tem duas áreas, e quem é da equipe troca entre elas pelos botões no topo:
+A **página inicial** (`#/`) tem o estilo de app de igreja: fundo escuro com o verde da marca, a pomba, o próximo
+culto e botões redondos (Igreja, Cultos, Ministérios, Sou visitante, Bíblia, Como chegar e os que chegam nas
+próximas etapas). Ela é aberta a todos. Horários, redes sociais e WhatsApp ficam em `src/config.ts`.
 
-**Área do membro** (`#/membro`), para todos os autorizados:
+Quando o membro entra (ícone de perfil, no canto superior direito), a própria página inicial vira a **área do
+membro**: aparecem a saudação e os botões Meus dados, Minha família e Meus ministérios. Quem é da equipe chega à
+**área da equipe** pelo menu do perfil ou pelo link discreto no rodapé.
+
+**Área do membro** (página inicial depois de entrar), para todos os autorizados:
 
 - **Meus dados:** a pessoa confere e corrige nome, WhatsApp, nascimento e bairro.
 - **Minha família:** quem é da família dela na igreja.

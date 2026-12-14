@@ -1670,3 +1670,87 @@ html[data-letra='enorme'] .inicio-rodape {
 html[data-letra='enorme'] .inicio-rodape span {
   display: none;
 }
+
+/* ---------- Área do membro dentro da página inicial ---------- */
+.minha-area {
+  max-width: 440px;
+  margin: 0 auto 1.75rem;
+  padding: 1.1rem 0.5rem 1.4rem;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 5%);
+  border: 1px solid rgb(1 230 136 / 22%);
+}
+.minha-area h2 {
+  text-align: center;
+  font-size: 1.4rem;
+  margin: 0 0 1rem;
+}
+.inicio-parabens,
+.inicio-aguardando {
+  margin: -0.4rem 0.75rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: rgb(255 214 102 / 15%);
+  border: 1px solid rgb(255 214 102 / 45%);
+  text-align: center;
+  font-weight: 600;
+}
+.inicio-aguardando {
+  margin: 0 0.75rem;
+}
+.inicio-aguardando a {
+  color: #ffe08a !important;
+}
+.inicio-menu {
+  max-width: 460px;
+  margin: 0.75rem auto 0;
+  background: var(--branco);
+  color: var(--tinta);
+  border-radius: 16px;
+  padding: 0.5rem;
+  display: grid;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+}
+.inicio-menu p {
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.4rem;
+  color: var(--tinta-suave);
+}
+.inicio-menu a,
+.inicio-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.2rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--verde-escuro) !important;
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+.inicio-menu a:active,
+.inicio-menu button:active {
+  background: #e9faf5;
+}
+.inicio-menu button {
+  color: var(--perigo) !important;
+}
+.inicio-icone {
+  position: relative;
+}
+.inicio-ponto {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: #ff6b3d;
+  border: 2px solid #06302b;
+}

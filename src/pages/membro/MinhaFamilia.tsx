@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Carregando, Voltar } from '../../components/Blocos'
+import { Carregando } from '../../components/Blocos'
 import { useAuth } from '../../lib/auth'
+import Publica from '../publico/Publica'
 import { diaEMes, idade } from '../../lib/datas'
 import { NOMES_PARENTESCO, supabase, type Familia, type Pessoa } from '../../lib/supabase'
 
@@ -32,9 +33,7 @@ export default function MinhaFamilia() {
   }, [pessoa])
 
   return (
-    <div className="tela">
-      <Voltar para="/membro" texto="Início" />
-      <h1>{familia?.nome ?? 'Minha família'}</h1>
+    <Publica titulo={familia?.nome ?? 'Minha família'}>
       {carregando && <Carregando />}
       {!carregando && !familia && (
         <p className="vazio">
@@ -69,6 +68,6 @@ export default function MinhaFamilia() {
           <p className="suave centro">Falta alguém ou tem algo errado? Fale com a secretaria.</p>
         </>
       )}
-    </div>
+    </Publica>
   )
 }

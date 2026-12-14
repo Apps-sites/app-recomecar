@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
+import { Voltar } from '../components/Blocos'
 import logo from '../assets/logo.png'
 import { IGREJA, LOGIN_APPLE, LOGIN_GOOGLE, MODO_DEMO } from '../config'
 import { useAuth } from '../lib/auth'
@@ -21,7 +22,7 @@ export default function Entrar() {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
-  if (!carregando && sessao) return <Navigate to="/membro" replace />
+  if (!carregando && sessao) return <Navigate to="/" replace />
 
   async function entrarCom(provedor: 'google' | 'apple') {
     setErro('')
@@ -74,16 +75,17 @@ export default function Entrar() {
 
   return (
     <main className="publico">
+      <Voltar para="/" texto="Início" />
       <img src={logo} alt={IGREJA.nome} className="publico-logo" />
       <section className="cartao">
-        <h1>{modo === 'entrar' ? 'Área da equipe' : modo === 'criar' ? 'Criar conta' : 'Recuperar senha'}</h1>
+        <h1>{modo === 'entrar' ? 'Entrar no app' : modo === 'criar' ? 'Criar conta' : 'Recuperar senha'}</h1>
         <p className="suave">
           {modo === 'criar'
-            ? 'Depois de criar a conta, o pastor libera o seu acesso.'
-            : 'Para pastor, secretaria e equipe de acolhimento.'}
+            ? 'Depois de criar a conta, o pastor ou a secretaria libera o seu acesso.'
+            : 'Para membros e equipe da igreja.'}
         </p>
         {MODO_DEMO && (
-          <p className="aviso">Demonstração: qualquer botão entra como o pastor, sem precisar de senha.</p>
+          <p className="aviso">Demonstração: qualquer botão entra sem senha, como a pessoa escolhida em "Ver como".</p>
         )}
         {modo !== 'esqueci' && (LOGIN_GOOGLE || LOGIN_APPLE) && (
           <div className="sociais">

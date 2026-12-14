@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Voltar } from '../../components/Blocos'
 import { useAuth } from '../../lib/auth'
+import Publica from '../publico/Publica'
 import { NOMES_SITUACAO, supabase, traduzErro } from '../../lib/supabase'
 
 export default function MeusDados() {
@@ -38,12 +38,14 @@ export default function MeusDados() {
     recarregarPerfil()
   }
 
-  if (!pessoa) return <p className="vazio">Seu cadastro ainda não foi encontrado. Fale com a secretaria.</p>
+  if (!pessoa) return (
+      <Publica titulo="Meus dados">
+        <p className="vazio">Seu cadastro ainda não foi encontrado. Fale com a secretaria.</p>
+      </Publica>
+    )
 
   return (
-    <div className="tela">
-      <Voltar para="/membro" texto="Início" />
-      <h1>Meus dados</h1>
+    <Publica titulo="Meus dados">
       <p className="suave">Confira e corrija o que for preciso. Depois toque em "Salvar".</p>
 
       <form onSubmit={salvar} className="form-grande">
@@ -90,6 +92,6 @@ export default function MeusDados() {
         </dl>
         <p className="suave">Para mudar estes dados, fale com a secretaria.</p>
       </section>
-    </div>
+    </Publica>
   )
 }

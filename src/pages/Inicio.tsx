@@ -9,10 +9,14 @@ import {
   HandCoins,
   HandHeart,
   HeartHandshake,
+  House,
+  IdCard,
+  LogOut,
   MapPin,
   Megaphone,
   Settings,
   UserPlus,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -20,10 +24,19 @@ import { Link } from 'react-router-dom'
 import { IconeFacebook, IconeInstagram, IconeYoutube } from '../components/Icones'
 import SeletorLetra from '../components/SeletorLetra'
 import { BIBLIA_URL, IGREJA, REDES } from '../config'
-import { useAuth } from '../lib/auth'
+import { ehAutorizado, useAcessos, useAuth } from '../lib/auth'
+import { diasParaAniversario, idade } from '../lib/datas'
+import { usePedidosDeAcesso } from '../lib/pedidos'
+import { primeiroNome } from '../lib/whatsapp'
 import { linkComoChegar, proximoCulto } from '../lib/cultos'
 
 type Atalho = { nome: string; icone: LucideIcon; para?: string; externo?: string; emBreve?: boolean }
+
+const MINHA_AREA: Atalho[] = [
+  { nome: 'Meus dados', icone: IdCard, para: '/membro/dados' },
+  { nome: 'Minha família', icone: House, para: '/membro/familia' },
+  { nome: 'Meus ministérios', icone: Users, para: '/membro/ministerios' },
+]
 
 const ATALHOS: Atalho[] = [
   { nome: 'Igreja', icone: Church, para: '/igreja' },
@@ -65,29 +78,63 @@ function Botao({ a }: { a: Atalho }) {
 }
 
 export default function Inicio() {
-  const { sessao, perfil, pessoa } = useAuth()
-  const [ajustes, setAjustes] = useState(false)
+  const { sessao, perfil, pessoa, sair } = useAuth()
+  const acessos = useAcessos()
+  const pedidos = usePedidosDeAcesso()
+  const [painel, setPainel] = useState<'ajustes' | 'perfil' | null>(null)
   const culto = proximoCulto()
   const nome = pessoa?.nome || perfil?.nome || ''
+  const autorizado = ehAutorizado(perfil)
+  const aguardando = !!sessao && !!perfil && !autorizado
+  const aniversario = pessoa?.nascimento && diasParaAniversario(pessoa.nascimento) === 0
   const redes = [
     { nome: 'Instagram', url: REDES.instagram, Icone: IconeInstagram },
     { nome: 'Facebook', url: REDES.facebook, Icone: IconeFacebook },
     { nome: 'YouTube', url: REDES.youtube, Icone: IconeYoutube },
   ]
+  const alternar = (p: 'ajustes' | 'perfil') => setPainel(painel === p ? null : p)
 
   return (
     <div className="inicio">
       <header className="inicio-topo">
-        <button className="inicio-icone" onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} aria-label="Ajustes: tamanho da letra">
+        <button className="inicio-icone" onClick={() => alternar('ajustes')} aria-expanded={painel === 'ajustes'} aria-label="Ajustes: tamanho da letra">
           <Settings size={28} strokeWidth={1.75} aria-hidden="true" />
         </button>
-        <Link to={sessao ? '/membro' : '/entrar'} className="inicio-icone" aria-label={sessao ? 'Minha área' : 'Entrar'}>
-          {sessao && nome ? <span className="inicio-avatar">{nome.trim()[0]}</span> : <CircleUserRound size={30} strokeWidth={1.75} aria-hidden="true" />}
-        </Link>
+        {sessao ? (
+          <button className="inicio-icone" onClick={() => alternar('perfil')} aria-expanded={painel === 'perfil'} aria-label="Meu perfil">
+            {nome ? <span className="inicio-avatar">{nome.trim()[0]}</span> : <CircleUserRound size={30} strokeWidth={1.75} aria-hidden="true" />}
+            {pedidos > 0 && <span className="inicio-ponto" aria-label={`${pedidos} pedidos de acesso`} />}
+          </button>
+        ) : (
+          <Link to="/entrar" className="inicio-icone" aria-label="Entrar">
+            <CircleUserRound size={30} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        )}
       </header>
-      {ajustes && (
+      {painel === 'ajustes' && (
         <div className="inicio-ajustes">
           <SeletorLetra />
+        </div>
+      )}
+      {painel === 'perfil' && sessao && (
+        <div className="inicio-menu" role="menu">
+          <p>
+            <strong>{nome || perfil?.email}</strong>
+          </p>
+          {autorizado && (
+            <Link to="/membro/dados" role="menuitem">
+              <IdCard size={22} aria-hidden="true" /> Meus dados
+            </Link>
+          )}
+          {acessos.equipe && (
+            <Link to="/equipe" role="menuitem">
+              <Users size={22} aria-hidden="true" /> Área da equipe
+              {pedidos > 0 && <span className="contador">{pedidos}</span>}
+            </Link>
+          )}
+          <button role="menuitem" onClick={() => sair().then(() => setPainel(null))}>
+            <LogOut size={22} aria-hidden="true" /> Sair
+          </button>
         </div>
       )}
 
@@ -108,7 +155,29 @@ export default function Inicio() {
         )}
       </section>
 
-      <nav className="atalhos" aria-label="Menu">
+      {autorizado && (
+        <section className="minha-area">
+          <h2>Olá{nome ? `, ${primeiroNome(nome)}` : ''}! 👋</h2>
+          {aniversario && pessoa?.nascimento && (
+            <p className="inicio-parabens">🎉 Feliz aniversário! Hoje você completa {idade(pessoa.nascimento)} anos.</p>
+          )}
+          <nav className="atalhos" aria-label="Minha área">
+            {MINHA_AREA.map((a) => (
+              <Botao key={a.nome} a={a} />
+            ))}
+          </nav>
+        </section>
+      )}
+      {aguardando && (
+        <section className="minha-area">
+          <p className="inicio-aguardando">
+            ⏳ Sua conta foi criada e aguarda a autorização do pastor ou da secretaria.{' '}
+            <Link to="/membro">Ver situação</Link>
+          </p>
+        </section>
+      )}
+
+      <nav className="atalhos" aria-label="Menu da igreja">
         {ATALHOS.map((a) => (
           <Botao key={a.nome} a={a} />
         ))}
@@ -129,9 +198,9 @@ export default function Inicio() {
       </div>
 
       <footer className="inicio-rodape">
-        <Link to="/membro">Área do membro</Link>
-        <span aria-hidden="true">·</span>
-        <Link to="/equipe">Área da equipe</Link>
+        {!sessao && <Link to="/entrar">Entrar (membros)</Link>}
+        {!sessao && <span aria-hidden="true">·</span>}
+        {(!sessao || acessos.equipe) && <Link to="/equipe">Área da equipe</Link>}
       </footer>
     </div>
   )
