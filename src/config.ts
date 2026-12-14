@@ -1,0 +1,17 @@
+// Configuração pública do app.
+// A chave "publishable" é pública por definição: a segurança dos dados
+// fica nas regras de acesso (RLS) do banco, em supabase/migrations.
+export const SUPABASE_URL = 'https://jtjvceylduibutujpbpe.supabase.co'
+export const SUPABASE_KEY = 'sb_publishable_FfaG1HGIeJnxZGmQLeyxCQ_TPhvQjmO'
+
+export const IGREJA = {
+  nome: 'Igreja Batista Recomeçar',
+  endereco: 'Rua Padre Eustáquio, 111 — Lajinha, Ibirité–MG',
+}
+
+// Versão do texto de consentimento exibido no cartão do visitante.
+// Mude a versão sempre que o texto mudar.
+export const CONSENTIMENTO_VERSAO = '2026-12-v1'
+
+// Dias sem contato a partir dos quais o visitante aparece como pendente.
+export const DIAS_PARA_PENDENCIA = 2
