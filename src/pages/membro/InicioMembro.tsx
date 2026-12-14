@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bloco } from '../../components/Blocos'
+import { Bloco, Voltar } from '../../components/Blocos'
 import { useAcessos, useAuth } from '../../lib/auth'
 import { diasParaAniversario, idade } from '../../lib/datas'
 import { supabase, type Familia, type MembroMinisterio, type Ministerio, type Pessoa } from '../../lib/supabase'
@@ -43,6 +43,7 @@ export default function InicioMembro() {
 
   return (
     <div className="tela">
+      <Voltar para="/" texto="Página inicial" />
       <section className="saudacao">
         <h1>Olá{nome ? `, ${nome}` : ''}! 👋</h1>
         <p>Que bom ter você aqui. O que você quer ver?</p>

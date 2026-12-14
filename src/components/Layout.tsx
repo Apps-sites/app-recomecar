@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAcessos, useAuth } from '../lib/auth'
-import { aplicarLetra, lerLetra, TAMANHOS, type TamanhoLetra } from '../lib/letra'
+import SeletorLetra from './SeletorLetra'
 import { usePedidosDeAcesso } from '../lib/pedidos'
 
 export default function Layout() {
@@ -10,13 +10,7 @@ export default function Layout() {
   const pedidos = usePedidosDeAcesso()
   const local = useLocation()
   const [mostrarLetra, setMostrarLetra] = useState(false)
-  const [letra, setLetra] = useState<TamanhoLetra>(lerLetra())
   const naEquipe = local.pathname.startsWith('/equipe')
-
-  function escolherLetra(t: TamanhoLetra) {
-    aplicarLetra(t)
-    setLetra(t)
-  }
 
   return (
     <div className="app">
@@ -42,23 +36,7 @@ export default function Layout() {
         </div>
       </header>
 
-      {mostrarLetra && (
-        <div className="painel-letra" role="group" aria-label="Tamanho da letra">
-          <span>Tamanho da letra:</span>
-          <div>
-            {TAMANHOS.map((t) => (
-              <button
-                key={t.id}
-                className={letra === t.id ? `letra-opcao letra-${t.id} ativo` : `letra-opcao letra-${t.id}`}
-                onClick={() => escolherLetra(t.id)}
-                aria-pressed={letra === t.id}
-              >
-                {t.nome}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {mostrarLetra && <SeletorLetra />}
 
       {acessos.equipe && (
         <nav className="areas" aria-label="Escolher área">

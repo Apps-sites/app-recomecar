@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bloco } from '../../components/Blocos'
+import { Bloco, Voltar } from '../../components/Blocos'
 import { useAcessos, useAuth } from '../../lib/auth'
 import { diasParaAniversario } from '../../lib/datas'
 import { usePedidosDeAcesso } from '../../lib/pedidos'
@@ -41,6 +41,7 @@ export default function InicioEquipe() {
 
   return (
     <div className="tela">
+      <Voltar para="/" texto="Página inicial" />
       <section className="saudacao">
         <h1>Área da equipe</h1>
         <p>Escolha o que você quer fazer.</p>

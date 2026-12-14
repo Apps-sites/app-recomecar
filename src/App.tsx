@@ -10,6 +10,11 @@ import Equipe from './pages/Equipe'
 import NovaSenha from './pages/NovaSenha'
 import Painel from './pages/Painel'
 import QrCode from './pages/QrCode'
+import InicioPublico from './pages/Inicio'
+import Cultos from './pages/publico/Cultos'
+import EmBreve from './pages/publico/EmBreve'
+import Igreja from './pages/publico/Igreja'
+import MinisteriosIgreja from './pages/publico/MinisteriosIgreja'
 import Aniversarios from './pages/equipe/Aniversarios'
 import FichaPessoa from './pages/equipe/FichaPessoa'
 import InicioEquipe from './pages/equipe/InicioEquipe'
@@ -71,13 +76,8 @@ function SoAutorizado({ children }: { children: ReactNode }) {
 /** Só abre a tela se a pessoa tiver aquele acesso; senão volta para o início */
 function Exige({ acesso, children }: { acesso: keyof Acessos; children: ReactNode }) {
   const acessos = useAcessos()
-  if (!acessos[acesso]) return <Navigate to="/" replace />
+  if (!acessos[acesso]) return <Navigate to="/membro" replace />
   return <>{children}</>
-}
-
-function Inicio() {
-  const acessos = useAcessos()
-  return <Navigate to={acessos.equipe ? '/equipe' : '/membro'} replace />
 }
 
 export default function App() {
@@ -86,6 +86,11 @@ export default function App() {
       <HashRouter>
         <FaixaDemo />
         <Routes>
+          <Route path="/" element={<InicioPublico />} />
+          <Route path="/igreja" element={<Igreja />} />
+          <Route path="/cultos" element={<Cultos />} />
+          <Route path="/ministerios" element={<MinisteriosIgreja />} />
+          <Route path="/em-breve/:id" element={<EmBreve />} />
           <Route path="/visitante" element={<CartaoVisitante />} />
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/nova-senha" element={<NovaSenha />} />
@@ -96,7 +101,6 @@ export default function App() {
               </SoAutorizado>
             }
           >
-            <Route path="/" element={<Inicio />} />
             {/* Área do membro */}
             <Route path="/membro" element={<InicioMembro />} />
             <Route path="/membro/dados" element={<MeusDados />} />

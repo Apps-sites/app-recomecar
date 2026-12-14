@@ -1349,3 +1349,324 @@ html[data-letra='enorme'] .topo-botao {
 .ver-como select {
   max-width: 100%;
 }
+
+/* =====================================================================
+   Página inicial (estilo "app de igreja"): fundo escuro com a cor da
+   marca, logo no centro e botões redondos com ícones
+   ===================================================================== */
+.inicio {
+  min-height: 100dvh;
+  color: var(--branco);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 18%, rgb(1 187 147 / 32%) 0%, transparent 70%),
+    linear-gradient(180deg, #06302b 0%, #041f1c 55%, #031613 100%);
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+.faixa-demo + .inicio {
+  padding-top: 0.75rem;
+}
+.inicio a {
+  color: inherit;
+}
+.inicio-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 460px;
+  margin: 0 auto;
+}
+.inicio-icone {
+  width: 3.1rem;
+  height: 3.1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: none;
+  background: rgb(255 255 255 / 6%);
+  color: var(--branco);
+  cursor: pointer;
+  text-decoration: none;
+}
+.inicio-avatar {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+  background: linear-gradient(135deg, var(--verde-claro) 0%, var(--verde-agua) 100%);
+  color: #04221e;
+}
+.inicio-ajustes {
+  max-width: 460px;
+  margin: 0.75rem auto 0;
+  border-radius: 16px;
+  overflow: hidden;
+  color: var(--tinta);
+}
+.inicio-marca {
+  text-align: center;
+  margin: 0.5rem auto 1.75rem;
+  max-width: 460px;
+}
+.inicio-logo {
+  display: inline-block;
+  padding: 10px;
+  border-radius: 50%;
+  border: 2px dashed rgb(1 230 136 / 45%);
+  margin-bottom: 0.75rem;
+}
+.inicio-logo img {
+  display: block;
+  width: 8.2rem;
+  height: 8.2rem;
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgb(1 230 136 / 30%);
+}
+.inicio-igreja {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #a6f3d6;
+}
+.inicio-marca h1 {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1.1;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--verde-claro) 0%, #3fe0c0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.inicio-slogan {
+  margin: 0.4rem 0 0;
+  font-size: 1.05rem;
+  color: rgb(255 255 255 / 82%);
+}
+.inicio-culto {
+  display: inline-grid;
+  gap: 0.1rem;
+  margin-top: 1rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(1 230 136 / 35%);
+  text-decoration: none;
+}
+.inicio-culto span {
+  font-size: 0.85rem;
+  color: #a6f3d6;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+.inicio-culto strong {
+  font-size: 1.05rem;
+}
+
+.atalhos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.4rem 0.5rem;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.atalho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  text-align: center;
+  color: var(--branco);
+  -webkit-tap-highlight-color: transparent;
+}
+.atalho-circulo {
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #7ff5c8;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 14%) 0%, rgb(255 255 255 / 5%) 70%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 35%),
+    inset 0 1px 0 rgb(255 255 255 / 12%);
+  transition: transform 0.12s;
+}
+.atalho:active .atalho-circulo {
+  transform: scale(0.94);
+}
+.atalho-nome {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.atalho-breve {
+  margin-top: -0.35rem;
+  font-size: 0.75rem;
+  color: rgb(255 255 255 / 55%);
+}
+.atalho.breve .atalho-circulo {
+  color: rgb(127 245 200 / 60%);
+}
+.redes {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 2rem auto 0;
+}
+.rede {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--branco);
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 255 255 / 14%);
+}
+.rede.breve {
+  opacity: 0.55;
+}
+.inicio-rodape {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.75rem;
+}
+.inicio-rodape a {
+  color: rgb(255 255 255 / 62%) !important;
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 0.6rem 0.4rem;
+}
+.inicio-rodape span {
+  color: rgb(255 255 255 / 35%);
+}
+html[data-letra='enorme'] .atalhos {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* ---------- Telas públicas (Igreja, Cultos, Ministérios, Em breve) ---------- */
+.publica-topo {
+  background: linear-gradient(135deg, #06302b 0%, #0a4a42 100%);
+  color: var(--branco);
+  padding: calc(0.9rem + env(safe-area-inset-top)) 1rem 1.25rem;
+}
+.faixa-demo + .publica .publica-topo {
+  padding-top: 0.9rem;
+}
+.publica-topo h1 {
+  max-width: 640px;
+  margin: 0.9rem auto 0;
+  font-size: 1.8rem;
+}
+.publica-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  border: 2px solid rgb(255 255 255 / 60%);
+  color: var(--branco);
+  font-weight: 700;
+  text-decoration: none;
+}
+.publica-topo > a {
+  margin-left: max(0px, calc((100% - 640px) / 2));
+}
+.publica-conteudo {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.igreja-logo {
+  width: min(320px, 90%);
+  margin: 0 auto;
+}
+.igreja-slogan {
+  font-weight: 700;
+  color: var(--verde-escuro);
+  font-size: 1.1rem;
+}
+.destaque-texto {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.aviso-exemplo {
+  background: #fff6d6;
+  border: 1px solid #f0d77a;
+  color: #5c4400;
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+  font-weight: 600;
+}
+.proximo-grande {
+  font-size: 1.5rem;
+}
+.proximo-quando {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--verde-escuro);
+}
+.cartao-culto {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 0.85rem;
+}
+.cartao-culto > div:last-child {
+  display: grid;
+}
+.cartao-culto strong {
+  font-size: 1.15rem;
+}
+.culto-hora {
+  flex: none;
+  min-width: 5rem;
+  text-align: center;
+  padding: 0.6rem 0.5rem;
+  border-radius: 12px;
+  background: #e9faf5;
+  color: var(--verde-escuro);
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+.em-breve-icone {
+  font-size: 3rem;
+}
+.em-breve p {
+  font-size: 1.1rem;
+}
+/* Ícones acompanham o tamanho da letra */
+.atalho-circulo svg {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+.rede svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.inicio-icone svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+html[data-letra='enorme'] .inicio-rodape {
+  flex-direction: column;
+  gap: 0;
+}
+html[data-letra='enorme'] .inicio-rodape span {
+  display: none;
+}

@@ -11,7 +11,31 @@ export const SUPABASE_KEY = 'sb_publishable_MiiNC_7UKV7ot1l3s2Elug_TqFy8xY4'
 export const IGREJA = {
   nome: 'Igreja Batista Recomeçar',
   endereco: 'Rua Padre Eustáquio, 111 — Lajinha, Ibirité–MG',
+  slogan: 'Uma igreja que conhece, acolhe e cuida.',
+  // WhatsApp da secretaria, só números com DDD (ex.: '31999999999'). Vazio = não mostra.
+  whatsapp: '',
 }
+
+// Horários dos cultos (página inicial e tela "Cultos").
+// dia: 0 = domingo, 1 = segunda ... 6 = sábado. hora no formato 'HH:MM'.
+// ATENÇÃO: horários de EXEMPLO — trocar pelos horários reais antes do lançamento.
+export const HORARIOS_DE_EXEMPLO = true
+export const CULTOS: { dia: number; hora: string; nome: string }[] = [
+  { dia: 0, hora: '09:00', nome: 'Escola bíblica' },
+  { dia: 0, hora: '18:00', nome: 'Culto da família' },
+  { dia: 3, hora: '19:30', nome: 'Culto de oração' },
+  { dia: 6, hora: '19:00', nome: 'Culto de jovens' },
+]
+
+// Redes sociais da igreja (endereço completo). Vazio = o ícone aparece como "em breve".
+export const REDES = {
+  instagram: '',
+  facebook: '',
+  youtube: '',
+}
+
+// Bíblia on-line aberta pelo botão "Bíblia"
+export const BIBLIA_URL = 'https://www.bibliaonline.com.br/'
 
 // Versão do texto de consentimento exibido no cartão do visitante.
 // Mude a versão sempre que o texto mudar.

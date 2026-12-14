@@ -21,7 +21,7 @@ export default function Entrar() {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
-  if (!carregando && sessao) return <Navigate to="/" replace />
+  if (!carregando && sessao) return <Navigate to="/membro" replace />
 
   async function entrarCom(provedor: 'google' | 'apple') {
     setErro('')
