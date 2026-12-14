@@ -60,7 +60,18 @@ begin
     end if;
   end if;
   insert into public.perfis (id, nome, email, papel)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'nome', ''), lower(new.email), v_papel);
+  values (
+    new.id,
+    -- nome digitado no cadastro, ou o nome que vem do Google / Apple
+    left(coalesce(
+      nullif(new.raw_user_meta_data ->> 'nome', ''),
+      nullif(new.raw_user_meta_data ->> 'full_name', ''),
+      nullif(new.raw_user_meta_data ->> 'name', ''),
+      ''
+    ), 120),
+    lower(new.email),
+    v_papel
+  );
   delete from public.convites where email = lower(new.email);
   return new;
 end $$;
