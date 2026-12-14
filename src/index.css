@@ -715,3 +715,63 @@ fieldset.escolhas legend {
     display: none;
   }
 }
+
+/* ---------- Pedidos de acesso ---------- */
+.contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  margin-left: 0.35rem;
+  border-radius: 999px;
+  background: var(--alerta);
+  color: var(--branco);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.alerta-pedidos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  background: var(--alerta-fundo);
+  border: 1.5px solid #fbc9a8;
+  color: var(--alerta);
+  border-radius: var(--raio);
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+.alerta-pedidos span {
+  font-weight: 600;
+}
+.bloco-aviso {
+  margin-bottom: 0.9rem;
+}
+.pedidos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.pedidos li {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--fundo);
+}
+.pedido-quem {
+  display: grid;
+}
+.pedido-papel {
+  font-size: 0.875rem;
+}
+.pedidos .acoes .botao {
+  flex: 1;
+}

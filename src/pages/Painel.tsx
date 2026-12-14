@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DIAS_PARA_PENDENCIA } from '../config'
 import { useAuth } from '../lib/auth'
+import { usePedidosDeAcesso } from '../lib/pedidos'
 import { diasDesde, quando } from '../lib/datas'
 import { NOMES_STATUS, supabase, traduzErro, type Perfil, type Visitante } from '../lib/supabase'
 import { linkWhatsapp, mensagemBoasVindas } from '../lib/whatsapp'
@@ -25,6 +26,7 @@ export function atrasado(v: Visitante): boolean {
 
 export default function Painel() {
   const { perfil } = useAuth()
+  const pedidos = usePedidosDeAcesso()
   const [visitantes, setVisitantes] = useState<Visitante[]>([])
   const [equipe, setEquipe] = useState<Perfil[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -85,6 +87,14 @@ export default function Painel() {
 
   return (
     <div>
+      {pedidos > 0 && (
+        <Link to="/equipe" className="alerta-pedidos">
+          <strong>
+            {pedidos === 1 ? '1 pessoa pediu' : `${pedidos} pessoas pediram`} acesso à equipe
+          </strong>
+          <span>Toque para autorizar →</span>
+        </Link>
+      )}
       <section className="resumo">
         <div>
           <strong>{resumo.mes}</strong>

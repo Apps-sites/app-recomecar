@@ -17,12 +17,26 @@ function Carregando() {
 
 function AguardandoLiberacao() {
   const { perfil, sair, recarregarPerfil } = useAuth()
+  const primeiro = perfil?.nome ? `, ${perfil.nome.split(' ')[0]}` : ''
+  if (perfil?.papel === 'recusado')
+    return (
+      <main className="publico">
+        <section className="cartao">
+          <h1>Acesso não autorizado</h1>
+          <p>O administrador não autorizou esta conta na área da equipe.</p>
+          <p className="suave">Se achar que foi um engano, fale com o pastor ou com a secretaria.</p>
+          <button className="link" onClick={sair}>
+            Sair
+          </button>
+        </section>
+      </main>
+    )
   return (
     <main className="publico">
       <section className="cartao">
-        <h1>Quase lá{perfil?.nome ? `, ${perfil.nome.split(' ')[0]}` : ''}!</h1>
-        <p>Sua conta foi criada. Agora o pastor precisa liberar o seu acesso.</p>
-        <p className="suave">Assim que ele liberar, toque em "Verificar de novo".</p>
+        <h1>Quase lá{primeiro}!</h1>
+        <p>Sua conta foi criada. Agora o administrador precisa autorizar o seu acesso à área da equipe.</p>
+        <p className="suave">Assim que ele autorizar, toque em "Verificar de novo".</p>
         <button className="botao principal grande" onClick={recarregarPerfil}>
           Verificar de novo
         </button>

@@ -9,14 +9,15 @@
 --   admin        pastor / administração geral: vê tudo e libera acessos
 --   secretaria   secretaria geral: vê e cuida dos visitantes
 --   acolhimento  equipe de recepção e acolhimento
---   pendente     criou a conta, mas ainda não foi liberado
+--   pendente     criou a conta e aguarda a autorização do administrador
+--   recusado     o administrador não autorizou o acesso
 -- ---------------------------------------------------------------------
 create table if not exists public.perfis (
   id         uuid primary key references auth.users (id) on delete cascade,
   nome       text not null default '' check (char_length(nome) <= 120),
   email      text,
   papel      text not null default 'pendente'
-             check (papel in ('admin', 'secretaria', 'acolhimento', 'pendente')),
+             check (papel in ('admin', 'secretaria', 'acolhimento', 'pendente', 'recusado')),
   criado_em  timestamptz not null default now()
 );
 

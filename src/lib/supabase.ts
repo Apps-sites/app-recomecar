@@ -9,7 +9,7 @@ export const supabase = MODO_DEMO
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
     })
 
-export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'pendente'
+export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'pendente' | 'recusado'
 
 export type Perfil = {
   id: string
@@ -54,7 +54,8 @@ export const NOMES_PAPEL: Record<Papel, string> = {
   admin: 'Administrador (pastor)',
   secretaria: 'Secretaria',
   acolhimento: 'Acolhimento',
-  pendente: 'Aguardando liberação',
+  pendente: 'Aguardando autorização',
+  recusado: 'Acesso recusado',
 }
 
 export const NOMES_STATUS: Record<StatusVisitante, string> = {

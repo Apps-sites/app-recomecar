@@ -1,8 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { usePedidosDeAcesso } from '../lib/pedidos'
 
 export default function Layout() {
   const { perfil, sair } = useAuth()
+  const pedidos = usePedidosDeAcesso()
   return (
     <div className="app">
       <header className="topo">
@@ -22,7 +24,16 @@ export default function Layout() {
           Visitantes
         </NavLink>
         <NavLink to="/qrcode">QR Code</NavLink>
-        {perfil?.papel === 'admin' && <NavLink to="/equipe">Equipe</NavLink>}
+        {perfil?.papel === 'admin' && (
+          <NavLink to="/equipe">
+            Equipe
+            {pedidos > 0 && (
+              <span className="contador" aria-label={`${pedidos} aguardando autorização`}>
+                {pedidos}
+              </span>
+            )}
+          </NavLink>
+        )}
       </nav>
       <main className="conteudo">
         <Outlet />

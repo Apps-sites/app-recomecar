@@ -9,7 +9,7 @@ type Linha = Record<string, unknown>
 type Banco = Record<'perfis' | 'visitantes' | 'contatos' | 'convites', Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v1'
+const CHAVE_BANCO = 'recomecar-demo-banco-v2'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
 
@@ -24,6 +24,7 @@ function dadosIniciais(): Banco {
     { id: 'demo-ana', nome: 'Ana Paula Souza', email: 'ana@exemplo.com', papel: 'acolhimento', criado_em: atras(40) },
     { id: 'demo-carlos', nome: 'Carlos Henrique', email: 'carlos@exemplo.com', papel: 'acolhimento', criado_em: atras(30) },
     { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'pendente', criado_em: atras(1) },
+    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'pendente', criado_em: atras(0, 3) },
   ]
   const v = (dados: Linha): Linha => ({
     id: novoId(),
