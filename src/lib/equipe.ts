@@ -99,6 +99,18 @@ export function partesData(iso: string) {
   return { dia: String(d.getDate()), mes: MESES[d.getMonth()], semana: SEMANA[d.getDay()] }
 }
 
+/** Cor discreta para diferenciar cada ministério (calendário e cartões de escala) */
+const CORES_MINISTERIO = ['#34c3af', '#7aa7f0', '#f0aa5c', '#b99af0', '#ef8fa3', '#86cf78', '#e8c35a', '#5cc8dc', '#d98fd6', '#a9b98c', '#f08a6c', '#8fb3c8']
+export function corMinisterio(m: Pick<Ministerio, 'ordem'> | null | undefined): string {
+  return CORES_MINISTERIO[Math.abs(m?.ordem ?? 0) % CORES_MINISTERIO.length]
+}
+
+/** Data ISO (aaaa-mm-dd) a partir de um Date local */
+export function isoDe(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+export { dataLocal }
+
 /** "Hoje", "Amanhã", "domingo, 20 de dez" */
 export function dataAmigavel(iso: string): string {
   if (iso === hojeISO()) return 'Hoje'
@@ -222,11 +234,52 @@ export async function carregarEventos(ctx: Contexto, desde: string, ate?: string
 // ---------------------------------------------------------------------
 export type Notificacao = {
   id: string
-  tipo: 'escala' | 'alteracao' | 'comunicado' | 'urgente' | 'solicitacao' | 'pedido' | 'indisponivel'
+  tipo: 'escala' | 'alteracao' | 'comunicado' | 'urgente' | 'solicitacao' | 'pedido' | 'indisponivel' | 'evento'
   titulo: string
   texto: string
   para: string
   quando: string
+  /** Já foi vista (comunicado lido no banco ou marcada como lida neste aparelho) */
+  lida?: boolean
+}
+
+export type CategoriaNotificacao = 'escalas' | 'comunicados' | 'eventos' | 'solicitacoes' | 'importantes'
+export const CATEGORIAS_NOTIFICACAO: Record<CategoriaNotificacao, string> = {
+  escalas: 'Escalas',
+  comunicados: 'Comunicados',
+  eventos: 'Eventos',
+  solicitacoes: 'Solicitações',
+  importantes: 'Avisos importantes',
+}
+export function categoriaDe(n: Notificacao): CategoriaNotificacao {
+  if (n.tipo === 'urgente') return 'importantes'
+  if (n.tipo === 'comunicado') return 'comunicados'
+  if (n.tipo === 'evento') return 'eventos'
+  if (n.tipo === 'solicitacao' || n.tipo === 'pedido') return 'solicitacoes'
+  return 'escalas'
+}
+
+// Notificações marcadas como lidas ficam guardadas neste aparelho (por conta).
+// Se a mesma notificação voltar com outra data (ex.: a escala mudou de novo), volta a ser nova.
+const CHAVE_LIDAS = 'recomecar-notificacoes-lidas:'
+function lerLidasLocais(perfilId: string | undefined): Record<string, string> {
+  if (!perfilId) return {}
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_LIDAS + perfilId) ?? '{}') as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+export async function marcarNotificacoesLidas(lista: Notificacao[], perfilId: string | undefined) {
+  if (!perfilId || !lista.length) return
+  const lidas = lerLidasLocais(perfilId)
+  for (const n of lista) lidas[n.id] = n.quando
+  // Guarda só as 300 mais recentes
+  const ordenadas = Object.entries(lidas).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 300)
+  localStorage.setItem(CHAVE_LIDAS + perfilId, JSON.stringify(Object.fromEntries(ordenadas)))
+  const comunicados = lista.filter((n) => n.id.startsWith('com-')).map((n) => n.id.slice(4))
+  if (comunicados.length) await marcarLidos(comunicados, perfilId)
+  else avisarNotificacoesMudaram()
 }
 
 const EVENTO_NOTIFICACOES = 'recomecar:notificacoes-mudaram'
@@ -296,10 +349,11 @@ export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null,
       })
   }
 
-  // Comunicados não lidos
-  const [comunicados, lidos] = await Promise.all([carregarComunicados(ctx, 30), carregarLidos(perfil?.id)])
+  // Comunicados das últimas 2 semanas (os já lidos aparecem como lidos)
+  const [comunicados, lidos, eventos] = await Promise.all([carregarComunicados(ctx, 30), carregarLidos(perfil?.id), carregarEventos(ctx, hojeISO(), hojeISO(3))])
+  const limite = new Date(Date.now() - 14 * 864e5).toISOString()
   for (const c of comunicados)
-    if (!lidos.has(c.id))
+    if (!lidos.has(c.id) || c.criado_em >= limite)
       lista.push({
         id: `com-${c.id}`,
         tipo: c.urgente ? 'urgente' : 'comunicado',
@@ -307,7 +361,19 @@ export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null,
         texto: `${c.autor_nome ?? 'Equipe'}${c.ministerio_id ? ` · ${nomeMin(c.ministerio_id)}` : ''}`,
         para: '/equipe/comunicados',
         quando: c.criado_em,
+        lida: lidos.has(c.id),
       })
+
+  // Eventos dos próximos 3 dias
+  for (const e of eventos)
+    lista.push({
+      id: `eve-${e.id}`,
+      tipo: 'evento',
+      titulo: `${e.data === hojeISO() ? 'Hoje' : 'Em breve'}: ${e.titulo}`,
+      texto: `${dataAmigavel(e.data)}${e.hora ? `, ${horaCurta(e.hora)}` : ''}${e.local ? ` · ${e.local}` : ''}`,
+      para: '/equipe/agenda',
+      quando: e.criado_em,
+    })
 
   // Administrador: contas aguardando aprovação e pedidos dos líderes
   if (ctx.acessos.admin) {
@@ -346,6 +412,8 @@ export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null,
         quando: p.criado_em,
       })
   }
+  const locais = lerLidasLocais(perfil?.id)
+  for (const n of lista) if (locais[n.id] === n.quando) n.lida = true
   return lista.sort((a, b) => b.quando.localeCompare(a.quando))
 }
 

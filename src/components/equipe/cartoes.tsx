@@ -1,7 +1,7 @@
 // Cartões usados em várias telas da equipe: escala, comunicado, evento
 import { CalendarDays, Clock, MapPin, Siren } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { dataAmigavel, horaCurta, tempoAtras } from '../../lib/equipe'
+import { corMinisterio, dataAmigavel, horaCurta, tempoAtras } from '../../lib/equipe'
 import type { Comunicado, Escala, Evento, Integrante, Ministerio } from '../../lib/supabase'
 import { NOMES_PUBLICO } from '../../lib/supabase'
 import { Barra, Calendario, IconeMinisterio, Selo } from './ui'
@@ -19,7 +19,7 @@ export function CartaoEscala(props: {
   const confirmados = integrantes.filter((i) => i.status === 'confirmado').length
   const fora = integrantes.filter((i) => i.status === 'indisponivel').length
   return (
-    <Link to={`/equipe/escalas/${e.id}`} className="eq-cartao eq-escala">
+    <Link to={`/equipe/escalas/${e.id}`} className="eq-cartao eq-escala" style={{ '--cor-min': corMinisterio(m) } as React.CSSProperties}>
       <Calendario data={e.data} />
       <span className="eq-escala-corpo">
         <span className="eq-escala-min">

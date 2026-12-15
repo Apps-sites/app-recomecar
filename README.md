@@ -113,3 +113,9 @@ Identidade própria (verde petróleo e turquesa), só dentro de `/equipe` — o 
 - **Administrador** (poucas pessoas): visão geral e controle de tudo. Só ele dá acesso de líder ou de administrador.
 - **Líder**: nos ministérios que lidera, aprova quem se cadastrou escolhendo o ministério dele, inclui pessoas já cadastradas, cadastra servos novos, tira servos (não líderes), muda funções e monta escalas. Migração `0005_lider_cadastra_servos.sql`.
 - **Servo**: acompanha escalas (confirma ou avisa que não pode), comunicados, agenda e o próprio perfil.
+
+### Visual dark premium (área da equipe)
+
+Toda a área da equipe usa o tema escuro (verde petróleo + turquesa), definido só em `src/equipe.css` dentro de `.eq`. As outras áreas do app não mudam.
+Painel do administrador com indicadores, pendências, acesso rápido e atividades recentes; painel do servo com seus ministérios e escalas;
+escalas em lista, semana e mês; central de notificações por categoria, com lidas e não lidas (marcadas por aparelho).

@@ -43,7 +43,7 @@ export const NAVEGACAO: Record<Nivel, Item[]> = {
     { para: '/equipe', nome: 'Início', icone: House },
     { para: '/equipe/pessoas', nome: 'Pessoas', icone: Users },
     { para: '/equipe/agenda', nome: 'Agenda', icone: CalendarDays },
-    { para: '/equipe/admin', nome: 'Administração', icone: LayoutGrid, tambem: ADMIN_TAMBEM },
+    { para: '/equipe/admin', nome: 'Gestão', icone: LayoutGrid, tambem: ADMIN_TAMBEM },
   ],
   lider: [
     { para: '/equipe', nome: 'Início', icone: House },
@@ -95,7 +95,7 @@ export default function Layout() {
   const nivel = acessos.nivel ?? 'servo'
   const itens = NAVEGACAO[nivel]
   const nome = pessoa?.nome || perfil?.nome || perfil?.email || ''
-  const quantas = notificacoes?.length ?? 0
+  const quantas = notificacoes?.filter((n) => !n.lida).length ?? 0
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -152,7 +152,7 @@ export default function Layout() {
           <Link to="/equipe" className="eq-marca eq-marca-topo">
             <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={36} height={36} />
             <span>
-              <strong>Recomeçar</strong>
+              <strong>Igreja Batista Recomeçar</strong>
               <small>Área da equipe</small>
             </span>
           </Link>

@@ -98,6 +98,7 @@ export function Modulo(props: { para: string; icone: LucideIcon; titulo: string;
         {props.texto && <span>{props.texto}</span>}
       </span>
       {!!props.contador && <span className="eq-contador">{props.contador}</span>}
+      <ChevronRight className="eq-modulo-seta" size={18} aria-hidden="true" />
     </Link>
   )
 }

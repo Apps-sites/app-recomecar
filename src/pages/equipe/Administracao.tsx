@@ -26,7 +26,7 @@ export default function Administracao() {
   return (
     <div className="eq-pagina">
       <Cabecalho
-        titulo="Administração"
+        titulo="Gestão"
         subtitulo="Todos os módulos da área da equipe."
         acao={
           <Link to="/equipe/ministerios/novo" className="eq-btn eq-btn-suave">

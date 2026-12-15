@@ -6,13 +6,17 @@ import {
   CalendarPlus,
   ChartColumn,
   Check,
+  ChevronRight,
+  CircleAlert,
   ClipboardList,
   HandHeart,
+  History,
   Inbox,
   LayoutGrid,
   Megaphone,
   QrCode,
   ShieldCheck,
+  Siren,
   UserPlus,
   Users,
   UsersRound,
@@ -51,8 +55,10 @@ import {
   type PedidoEquipe,
   type Perfil,
   type Pessoa,
+  type RegistroAuditoria,
   type Visitante,
 } from '../../lib/supabase'
+import { acao, descrever, TABELAS } from '../../lib/registro'
 import { precisaContato } from '../Painel'
 
 const NOME_NIVEL: Record<Nivel, string> = { admin: 'Administrador', lider: 'Líder de ministério', servo: 'Servo' }
@@ -91,34 +97,48 @@ function useDadosEquipe() {
   return { dados, ctx, recarregar: carregar }
 }
 
-function Boas(props: { subtitulo: React.ReactNode; ministerios: Ministerio[]; servoDe: string[] }) {
+/** Cabeçalho do painel: saudação, foto, nível e um aviso opcional */
+function Boas(props: { titulo: string; subtitulo: React.ReactNode; aviso?: React.ReactNode }) {
   const { perfil, pessoa } = useAuth()
   const acessos = useAcessos()
   const nome = pessoa?.nome || perfil?.nome || ''
-  const meus = props.ministerios.filter((m) => props.servoDe.includes(m.id))
   return (
     <section className="eq-boas">
       <div className="eq-boas-linha">
-        <Avatar nome={nome} foto={perfil?.foto} tamanho="g" />
-        <div>
-          <p className="eq-boas-ola">{saudacao()},</p>
-          <h1>{primeiroNome(nome) || 'bem-vindo(a)'}</h1>
+        <div className="eq-boas-textos">
+          <h1>{props.titulo}</h1>
+          <p className="eq-boas-texto">{props.subtitulo}</p>
           <span className="eq-nivel">
             <ShieldCheck size={14} aria-hidden="true" /> {NOME_NIVEL[acessos.nivel ?? 'servo']}
           </span>
         </div>
+        <Link to="/equipe/perfil" className="eq-boas-foto" aria-label="Meu perfil">
+          <Avatar nome={nome} foto={perfil?.foto} tamanho="g" />
+        </Link>
       </div>
-      {props.subtitulo && <p className="eq-boas-texto">{props.subtitulo}</p>}
-      {meus.length > 0 && (
-        <div className="eq-chips">
-          {meus.map((m) => (
-            <Link key={m.id} to={`/equipe/ministerios/${m.id}`} className="eq-chip claro">
-              <IconeMinisterio ministerio={m} tamanho="p" /> {m.nome}
-            </Link>
-          ))}
-        </div>
-      )}
+      {props.aviso}
     </section>
+  )
+}
+
+/** Ministérios da pessoa em cartões compactos */
+function MeusMinisterios({ ministerios, servoDe, liderDe }: { ministerios: Ministerio[]; servoDe: string[]; liderDe: string[] }) {
+  const meus = ministerios.filter((m) => servoDe.includes(m.id))
+  if (!meus.length) return null
+  return (
+    <Secao titulo="Meus ministérios" para="/equipe/ministerios">
+      <div className="eq-mini-ministerios">
+        {meus.map((m) => (
+          <Link key={m.id} to={`/equipe/ministerios/${m.id}`} className="eq-mini-ministerio">
+            <IconeMinisterio ministerio={m} />
+            <span>
+              <strong>{m.nome}</strong>
+              {liderDe.includes(m.id) && <small>Você lidera</small>}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </Secao>
   )
 }
 
@@ -151,7 +171,7 @@ function MinhasEscalas({ dados, recarregar }: { dados: Dados; recarregar: () => 
                     <Check size={18} aria-hidden="true" /> Confirmar presença
                   </button>
                   <Link to={`/equipe/escalas/${e.id}?responder=nao`} className="eq-btn eq-btn-suave">
-                    Não poderei
+                    <CircleAlert size={18} aria-hidden="true" /> Informar indisponibilidade
                   </Link>
                 </div>
               )}
@@ -198,7 +218,7 @@ function ProximosEventos({ dados, limite = 3 }: { dados: Dados; limite?: number 
 }
 
 function Avisos() {
-  const notificacoes = useNotificacoes()
+  const notificacoes = useNotificacoes()?.filter((n) => !n.lida)
   if (!notificacoes?.length) return null
   return (
     <Secao titulo="Notificações" para="/equipe/notificacoes">
@@ -222,7 +242,7 @@ function Avisos() {
 // Servo
 // ---------------------------------------------------------------------
 function PainelServo() {
-  const { pessoa, servoDe } = useAuth()
+  const { pessoa, perfil, servoDe, liderDe } = useAuth()
   const acessos = useAcessos()
   const { dados, recarregar } = useDadosEquipe()
   if (!dados) return <Carregando />
@@ -230,18 +250,19 @@ function PainelServo() {
   return (
     <div className="eq-pagina">
       <Boas
-        ministerios={dados.ministerios}
-        servoDe={servoDe}
-        subtitulo={
-          pendentes
-            ? `Você tem ${pendentes} escala${pendentes > 1 ? 's' : ''} aguardando confirmação.`
-            : servoDe.length
-              ? 'Obrigado por servir. Aqui estão as suas próximas atividades.'
-              : 'Seu acesso foi liberado. Em breve você será incluído(a) nos ministérios.'
+        titulo={`Olá, ${primeiroNome(pessoa?.nome || perfil?.nome) || 'irmão(ã)'}!`}
+        subtitulo={servoDe.length ? 'Confira suas atividades na igreja.' : 'Seu acesso foi liberado. Em breve você será incluído(a) nos ministérios.'}
+        aviso={
+          pendentes > 0 && (
+            <Link to="/equipe/escalas" className="eq-boas-aviso">
+              <ClipboardList size={18} aria-hidden="true" /> {pendentes} escala{pendentes > 1 ? 's' : ''} aguardando sua confirmação
+            </Link>
+          )
         }
       />
-      <Avisos />
+      <MeusMinisterios ministerios={dados.ministerios} servoDe={servoDe} liderDe={liderDe} />
       <MinhasEscalas dados={dados} recarregar={recarregar} />
+      <Avisos />
       {acessos.visitantes && (
         <Secao titulo="Recepção">
           <div className="eq-modulos">
@@ -260,7 +281,7 @@ function PainelServo() {
 // Líder de ministério
 // ---------------------------------------------------------------------
 function PainelLider() {
-  const { liderDe, servoDe } = useAuth()
+  const { liderDe, pessoa, perfil } = useAuth()
   const acessos = useAcessos()
   const { dados, recarregar } = useDadosEquipe()
   const [vinculos, setVinculos] = useState<MembroMinisterio[]>([])
@@ -284,7 +305,7 @@ function PainelLider() {
 
   return (
     <div className="eq-pagina">
-      <Boas ministerios={dados.ministerios} servoDe={servoDe} subtitulo={`Você lidera: ${minhasEquipes.map((m) => m.nome).join(', ')}.`} />
+      <Boas titulo={`${saudacao()}, ${primeiroNome(pessoa?.nome || perfil?.nome)}!`} subtitulo={`Você lidera: ${minhasEquipes.map((m) => m.nome).join(', ')}.`} />
       <div className="eq-kpis">
         <Indicador icone={UsersRound} valor={pessoasEquipe} rotulo="Integrantes" para="/equipe/ministerios" />
         <Indicador icone={ClipboardList} valor={escalasEquipe.length} rotulo="Escalas próximas" para="/equipe/escalas" />
@@ -363,79 +384,133 @@ type Resumo = {
   pedidos: number
   pessoas: Pessoa[]
   servos: number
-  visitantesAguardando: number
+  visitantes: Visitante[]
+  urgentes: number
+  atividades: RegistroAuditoria[]
 }
 
 export function PainelAdmin() {
-  const { servoDe } = useAuth()
+  const { perfil, pessoa } = useAuth()
   const acessos = useAcessos()
-  const { dados } = useDadosEquipe()
+  const { dados, ctx } = useDadosEquipe()
   const [resumo, setResumo] = useState<Resumo | null>(null)
 
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const [perfis, pessoas, membros, visitantes, pedidos] = await Promise.all([
+      const [perfis, pessoas, membros, visitantes, pedidos, comunicados, lidos, auditoria] = await Promise.all([
         acessos.admin ? supabase.from('perfis').select('*').eq('papel', 'pendente') : Promise.resolve({ data: [] }),
         supabase.from('pessoas').select('*'),
         supabase.from('ministerio_membros').select('*'),
         supabase.from('visitantes').select('*').limit(2000),
         supabase.from('pedidos_equipe').select('*').eq('status', 'aberto'),
+        carregarComunicados(ctx, 20),
+        carregarLidos(perfil?.id),
+        acessos.admin ? supabase.from('auditoria').select('*').order('quando', { ascending: false }).limit(6) : Promise.resolve({ data: [] }),
       ])
       if (!vivo) return
+      const semana = new Date(Date.now() - 7 * 864e5).toISOString()
       setResumo({
         solicitacoes: ((perfis.data as Perfil[]) ?? []).length,
         pedidos: ((pedidos.data as PedidoEquipe[]) ?? []).length,
         pessoas: (pessoas.data as Pessoa[]) ?? [],
         servos: new Set(((membros.data as MembroMinisterio[]) ?? []).map((m) => m.pessoa_id)).size,
-        visitantesAguardando: ((visitantes.data as Visitante[]) ?? []).filter(precisaContato).length,
+        visitantes: (visitantes.data as Visitante[]) ?? [],
+        urgentes: comunicados.filter((c) => c.urgente && c.criado_em >= semana && !lidos.has(c.id)).length,
+        atividades: (auditoria.data as RegistroAuditoria[]) ?? [],
       })
     })()
     return () => {
       vivo = false
     }
-  }, [acessos.admin])
+  }, [acessos.admin, ctx, perfil?.id])
 
   if (!dados || !resumo) return <Carregando />
   const aniversariantes = resumo.pessoas
     .filter((p) => p.nascimento && diasParaAniversario(p.nascimento) <= 30)
     .sort((a, b) => diasParaAniversario(a.nascimento!) - diasParaAniversario(b.nascimento!))
-  const semana = aniversariantes.filter((p) => diasParaAniversario(p.nascimento!) <= 7).length
+  const niverSemana = aniversariantes.filter((p) => diasParaAniversario(p.nascimento!) <= 7).length
+  const mes = new Date(Date.now() - 30 * 864e5).toISOString()
+  const visitantesRecentes = resumo.visitantes.filter((v) => v.criado_em >= mes).length
+  const aguardando = resumo.visitantes.filter(precisaContato).length
   const pedidosTotal = resumo.solicitacoes + resumo.pedidos
+  const ate7 = hojeISO(7)
+  const semConfirmacao = dados.escalas.filter((e) => e.data <= ate7 && dados.integrantes.some((i) => i.escala_id === e.id && i.status === 'pendente')).length
+  const nomes = {
+    pessoas: Object.fromEntries(resumo.pessoas.map((p) => [p.id, p.nome])),
+    ministerios: Object.fromEntries(dados.ministerios.map((m) => [m.id, m.nome])),
+  }
+
+  const pendencias = [
+    { n: pedidosTotal, icone: Inbox, titulo: `${pedidosTotal} ${pedidosTotal === 1 ? 'solicitação pendente' : 'solicitações pendentes'}`, texto: 'Acessos e pedidos dos líderes', para: '/equipe/solicitacoes', nivel: 'alta' },
+    { n: aguardando, icone: HandHeart, titulo: `${aguardando} ${aguardando === 1 ? 'visitante aguarda' : 'visitantes aguardam'} contato`, texto: 'Ainda ninguém falou com eles', para: '/equipe/visitantes', nivel: 'alta' },
+    { n: semConfirmacao, icone: ClipboardList, titulo: `${semConfirmacao} ${semConfirmacao === 1 ? 'escala' : 'escalas'} sem confirmação`, texto: 'Nos próximos 7 dias', para: '/equipe/escalas', nivel: 'media' },
+    { n: resumo.urgentes, icone: Siren, titulo: `${resumo.urgentes} ${resumo.urgentes === 1 ? 'comunicado importante' : 'comunicados importantes'}`, texto: 'Urgentes que você ainda não leu', para: '/equipe/comunicados', nivel: 'media' },
+  ].filter((x) => x.n > 0)
 
   return (
     <div className="eq-pagina">
-      <Boas ministerios={dados.ministerios} servoDe={servoDe} subtitulo="Visão geral da igreja e da equipe." />
+      <Boas titulo={`${saudacao()}, ${primeiroNome(pessoa?.nome || perfil?.nome)}!`} subtitulo="Bem-vindo à gestão da igreja." />
 
-      {pedidosTotal > 0 && (
-        <Link to="/equipe/solicitacoes" className="eq-alerta">
-          <Inbox size={22} aria-hidden="true" />
-          <span>
-            <strong>
-              {resumo.solicitacoes > 0 && `${resumo.solicitacoes} solicitaç${resumo.solicitacoes > 1 ? 'ões' : 'ão'} de acesso`}
-              {resumo.solicitacoes > 0 && resumo.pedidos > 0 && ' · '}
-              {resumo.pedidos > 0 && `${resumo.pedidos} pedido${resumo.pedidos > 1 ? 's' : ''} de líderes`}
-            </strong>
-            <small>Toque para analisar</small>
-          </span>
-        </Link>
-      )}
-
-      <div className="eq-kpis">
-        {acessos.admin && <Indicador icone={UserPlus} valor={resumo.solicitacoes} rotulo="Solicitações de acesso" para="/equipe/solicitacoes" destaque={resumo.solicitacoes > 0} />}
+      <div className="eq-kpis eq-kpis-6">
         <Indicador icone={Users} valor={resumo.pessoas.length} rotulo="Pessoas cadastradas" para="/equipe/pessoas" />
-        <Indicador icone={UsersRound} valor={resumo.servos} rotulo="Servos" para="/equipe/servos" />
+        <Indicador icone={UsersRound} valor={resumo.servos} rotulo="Servos ativos" para="/equipe/servos" />
         <Indicador icone={LayoutGrid} valor={dados.ministerios.length} rotulo="Ministérios" para="/equipe/ministerios" />
-        <Indicador icone={HandHeart} valor={resumo.visitantesAguardando} rotulo="Visitantes aguardando contato" para="/equipe/visitantes" destaque={resumo.visitantesAguardando > 0} />
-        <Indicador icone={Cake} valor={semana} rotulo="Aniversários em 7 dias" para="/equipe/aniversarios" />
-        <Indicador icone={CalendarDays} valor={dados.eventos.length} rotulo="Eventos próximos" para="/equipe/agenda" />
+        <Indicador icone={HandHeart} valor={visitantesRecentes} rotulo="Visitantes nos últimos 30 dias" para="/equipe/visitantes" />
+        <Indicador icone={UserPlus} valor={pedidosTotal} rotulo="Solicitações pendentes" para={acessos.admin ? '/equipe/solicitacoes' : undefined} destaque={pedidosTotal > 0} />
+        <Indicador icone={Cake} valor={niverSemana} rotulo="Aniversários em 7 dias" para="/equipe/aniversarios" />
       </div>
 
-      <Secao titulo="Módulos" para="/equipe/admin" textoLink="Administração">
-        <ModulosAdmin solicitacoes={resumo.solicitacoes + resumo.pedidos} visitantes={resumo.visitantesAguardando} />
+      <Secao titulo="Precisa de atenção">
+        {pendencias.length === 0 ? (
+          <div className="eq-cartao eq-tudo-certo">
+            <Check size={20} aria-hidden="true" /> Tudo em dia. Nenhuma pendência agora.
+          </div>
+        ) : (
+          <div className="eq-cartao eq-pendencias">
+            {pendencias.map((x) => (
+              <Link key={x.para} to={x.para} className={`eq-pendencia ${x.nivel}`}>
+                <span className="eq-pendencia-icone" aria-hidden="true">
+                  <x.icone size={20} strokeWidth={1.8} />
+                </span>
+                <span className="eq-linha-texto">
+                  <strong>{x.titulo}</strong>
+                  <small>{x.texto}</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        )}
+      </Secao>
+
+      <Secao titulo="Acesso rápido" para="/equipe/admin" textoLink="Gestão">
+        <ModulosAdmin solicitacoes={pedidosTotal} visitantes={aguardando} compacto />
       </Secao>
 
       <div className="eq-duas-colunas">
+        {acessos.admin && (
+          <Secao titulo="Atividades recentes" para="/equipe/registro" textoLink="Registro">
+            {resumo.atividades.length === 0 ? (
+              <Vazio icone={History}>Nenhuma atividade registrada ainda.</Vazio>
+            ) : (
+              <ol className="eq-cartao eq-atividades">
+                {resumo.atividades.map((r) => (
+                  <li key={r.id}>
+                    <span className={`eq-ponto-tempo acao-${r.acao}`} aria-hidden="true" />
+                    <span className="eq-linha-texto">
+                      <strong>
+                        {primeiroNome(r.autor_nome) || 'Sistema'} {acao(r)} · {TABELAS[r.tabela] ?? r.tabela}
+                      </strong>
+                      <small>{descrever(r, nomes)}</small>
+                    </span>
+                    <time className="eq-suave">{tempoAtras(r.quando)}</time>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Secao>
+        )}
         <Secao titulo="Próximos aniversários" para="/equipe/aniversarios">
           {aniversariantes.length === 0 ? (
             <Vazio icone={Cake}>Ninguém faz aniversário nos próximos 30 dias.</Vazio>
@@ -460,22 +535,22 @@ export function PainelAdmin() {
   )
 }
 
-export function ModulosAdmin({ solicitacoes = 0, visitantes = 0 }: { solicitacoes?: number; visitantes?: number }) {
+export function ModulosAdmin({ solicitacoes = 0, visitantes = 0, compacto = false }: { solicitacoes?: number; visitantes?: number; compacto?: boolean }) {
   const acessos = useAcessos()
   return (
-    <div className="eq-modulos">
+    <div className={compacto ? 'eq-modulos eq-modulos-grade' : 'eq-modulos'}>
       <Modulo para="/equipe/visitantes" icone={HandHeart} titulo="Visitantes" texto="Acolhimento e contatos" contador={visitantes} />
       <Modulo para="/equipe/pessoas" icone={Users} titulo="Pessoas" texto="Cadastro da igreja" />
-      <Modulo para="/equipe/ministerios" icone={LayoutGrid} titulo="Ministérios" texto="Criar, editar e equipes" />
+      <Modulo para="/equipe/ministerios" icone={LayoutGrid} titulo="Ministérios" texto="Equipes e líderes" />
       <Modulo para="/equipe/servos" icone={UsersRound} titulo="Servos e líderes" texto="Quem serve e onde" />
-      <Modulo para="/equipe/escalas" icone={ClipboardList} titulo="Escalas" texto="Todas as escalas" />
-      <Modulo para="/equipe/agenda" icone={CalendarDays} titulo="Agenda" texto="Eventos da equipe" />
-      <Modulo para="/equipe/comunicados" icone={Megaphone} titulo="Comunicados" texto="Gerais, ministérios, líderes" />
-      <Modulo para="/equipe/aniversarios" icone={Cake} titulo="Aniversários" texto="Do mês e da semana" />
+      <Modulo para="/equipe/escalas" icone={ClipboardList} titulo="Escalas" texto="Lista, semana e mês" />
+      <Modulo para="/equipe/agenda" icone={CalendarDays} titulo="Agenda" texto="Eventos da igreja" />
+      <Modulo para="/equipe/comunicados" icone={Megaphone} titulo="Comunicados" texto="Avisos para a equipe" />
       <Modulo para="/equipe/relatorios" icone={ChartColumn} titulo="Relatórios" texto="Números da igreja" />
+      <Modulo para="/equipe/aniversarios" icone={Cake} titulo="Aniversários" texto="Do mês e da semana" />
       <Modulo para="/equipe/qrcode" icone={QrCode} titulo="QR Code da recepção" texto="Para imprimir" />
-      {acessos.admin && <Modulo para="/equipe/solicitacoes" icone={Inbox} titulo="Solicitações" texto="Aprovar acessos e pedidos" contador={solicitacoes} />}
-      {acessos.admin && <Modulo para="/equipe/acessos" icone={ShieldCheck} titulo="Permissões" texto="Convites e níveis de acesso" />}
+      {acessos.admin && <Modulo para="/equipe/solicitacoes" icone={Inbox} titulo="Solicitações" texto="Acessos e pedidos" contador={solicitacoes} />}
+      {acessos.admin && <Modulo para="/equipe/acessos" icone={ShieldCheck} titulo="Permissões" texto="Convites e níveis" />}
     </div>
   )
 }
