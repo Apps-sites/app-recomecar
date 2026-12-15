@@ -465,7 +465,7 @@ export function ModulosAdmin({ solicitacoes = 0, visitantes = 0 }: { solicitacoe
   return (
     <div className="eq-modulos">
       <Modulo para="/equipe/visitantes" icone={HandHeart} titulo="Visitantes" texto="Acolhimento e contatos" contador={visitantes} />
-      <Modulo para="/equipe/pessoas" icone={Users} titulo="Pessoas e famílias" texto="Cadastro da igreja" />
+      <Modulo para="/equipe/pessoas" icone={Users} titulo="Pessoas" texto="Cadastro da igreja" />
       <Modulo para="/equipe/ministerios" icone={LayoutGrid} titulo="Ministérios" texto="Criar, editar e equipes" />
       <Modulo para="/equipe/servos" icone={UsersRound} titulo="Servos e líderes" texto="Quem serve e onde" />
       <Modulo para="/equipe/escalas" icone={ClipboardList} titulo="Escalas" texto="Todas as escalas" />

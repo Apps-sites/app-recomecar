@@ -4,20 +4,15 @@ import { Carregando, Voltar } from '../../components/Blocos'
 import { useAcessos, useAuth } from '../../lib/auth'
 import { diaEMes, idade } from '../../lib/datas'
 import {
-  NOMES_PARENTESCO,
   NOMES_SITUACAO,
   supabase,
   traduzErro,
-  type Familia,
   type MembroMinisterio,
   type Ministerio,
-  type Parentesco,
   type Pessoa,
   type Situacao,
 } from '../../lib/supabase'
 import { formatarTelefone, linkWhatsapp, primeiroNome } from '../../lib/whatsapp'
-
-const NOVA_FAMILIA = '__nova'
 
 type Form = {
   nome: string
@@ -27,8 +22,6 @@ type Form = {
   bairro: string
   situacao: Situacao
   membro_desde: string
-  familia_id: string
-  parentesco: Parentesco | ''
 }
 
 const VAZIO: Form = {
@@ -39,8 +32,6 @@ const VAZIO: Form = {
   bairro: '',
   situacao: 'congregado',
   membro_desde: '',
-  familia_id: '',
-  parentesco: '',
 }
 
 export default function FichaPessoa() {
@@ -51,9 +42,6 @@ export default function FichaPessoa() {
   const { pessoa: eu, recarregarPerfil } = useAuth()
   const [pessoa, setPessoa] = useState<Pessoa | null>(null)
   const [form, setForm] = useState<Form>(VAZIO)
-  const [novaFamilia, setNovaFamilia] = useState('')
-  const [familias, setFamilias] = useState<Familia[]>([])
-  const [parentes, setParentes] = useState<Pessoa[]>([])
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [vinculos, setVinculos] = useState<MembroMinisterio[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -65,11 +53,7 @@ export default function FichaPessoa() {
   const [addLider, setAddLider] = useState(false)
 
   const carregar = useCallback(async () => {
-    const [f, m] = await Promise.all([
-      supabase.from('familias').select('*').order('nome'),
-      supabase.from('ministerios').select('*').order('ordem'),
-    ])
-    setFamilias((f.data as Familia[]) ?? [])
+    const m = await supabase.from('ministerios').select('*').order('ordem')
     setMinisterios((m.data as Ministerio[]) ?? [])
     if (!nova && id) {
       const [p, v] = await Promise.all([
@@ -88,13 +72,7 @@ export default function FichaPessoa() {
           bairro: pe.bairro ?? '',
           situacao: pe.situacao,
           membro_desde: pe.membro_desde ?? '',
-          familia_id: pe.familia_id ?? '',
-          parentesco: pe.parentesco ?? '',
         })
-        if (pe.familia_id) {
-          const r = await supabase.from('pessoas').select('*').eq('familia_id', pe.familia_id).order('nome')
-          setParentes(((r.data as Pessoa[]) ?? []).filter((x) => x.id !== pe.id))
-        } else setParentes([])
       }
     }
     setCarregando(false)
@@ -112,19 +90,6 @@ export default function FichaPessoa() {
     setAviso('')
     if (form.nome.trim().length < 2) return setErro('Escreva o nome.')
     setSalvando(true)
-    let familia_id: string | null = form.familia_id || null
-    if (form.familia_id === NOVA_FAMILIA) {
-      if (novaFamilia.trim().length < 2) {
-        setSalvando(false)
-        return setErro('Escreva o nome da nova família.')
-      }
-      const r = await supabase.from('familias').insert({ nome: novaFamilia.trim() }).select().maybeSingle()
-      if (r.error || !r.data) {
-        setSalvando(false)
-        return setErro(traduzErro(r.error?.message))
-      }
-      familia_id = (r.data as Familia).id
-    }
     const dados = {
       nome: form.nome.trim(),
       whatsapp: form.whatsapp.trim() || null,
@@ -133,8 +98,6 @@ export default function FichaPessoa() {
       bairro: form.bairro.trim() || null,
       situacao: form.situacao,
       membro_desde: form.membro_desde || null,
-      familia_id,
-      parentesco: familia_id ? form.parentesco || null : null,
     }
     if (nova) {
       const r = await supabase.from('pessoas').insert(dados).select().maybeSingle()
@@ -146,7 +109,6 @@ export default function FichaPessoa() {
     const { error } = await supabase.from('pessoas').update(dados).eq('id', id!)
     setSalvando(false)
     if (error) return setErro(traduzErro(error.message))
-    setNovaFamilia('')
     setAviso('✓ Cadastro salvo.')
     if (pessoa?.id === eu?.id) recarregarPerfil()
     carregar()
@@ -264,52 +226,6 @@ export default function FichaPessoa() {
             </label>
           )}
         </div>
-
-        <h2>Família</h2>
-        <div className="campos-lado">
-          <label>
-            Família
-            <select value={form.familia_id} onChange={(e) => campo('familia_id', e.target.value)}>
-              <option value="">— Sem família —</option>
-              {familias.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.nome}
-                </option>
-              ))}
-              <option value={NOVA_FAMILIA}>+ Criar nova família</option>
-            </select>
-          </label>
-          {form.familia_id && (
-            <label>
-              Parentesco
-              <select value={form.parentesco} onChange={(e) => campo('parentesco', e.target.value as Parentesco)}>
-                <option value="">— Escolha —</option>
-                {(Object.keys(NOMES_PARENTESCO) as Parentesco[]).map((p) => (
-                  <option key={p} value={p}>
-                    {NOMES_PARENTESCO[p]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        {form.familia_id === NOVA_FAMILIA && (
-          <label>
-            Nome da nova família
-            <input value={novaFamilia} onChange={(e) => setNovaFamilia(e.target.value)} placeholder="Ex.: Família Oliveira" />
-          </label>
-        )}
-        {parentes.length > 0 && form.familia_id === pessoa?.familia_id && (
-          <p className="suave">
-            Na mesma família:{' '}
-            {parentes.map((p, i) => (
-              <span key={p.id}>
-                {i > 0 && ', '}
-                <Link to={`/equipe/pessoas/${p.id}`}>{p.nome}</Link>
-              </span>
-            ))}
-          </p>
-        )}
 
         <button className="botao principal grande" disabled={salvando}>
           {salvando ? 'Salvando…' : nova ? 'Cadastrar' : 'Salvar alterações'}
