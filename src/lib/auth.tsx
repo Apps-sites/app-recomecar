@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase, type MembroMinisterio, type Perfil, type Pessoa } from './supabase'
 
 type AuthState = {
@@ -161,5 +161,6 @@ export function calcularAcessos(perfil: Perfil | null, liderDe: string[]): Acess
 
 export function useAcessos(): Acessos {
   const { perfil, liderDe } = useAuth()
-  return calcularAcessos(perfil, liderDe)
+  // Mesmo objeto enquanto nada muda: as telas usam isto como dependência de carregamento
+  return useMemo(() => calcularAcessos(perfil, liderDe), [perfil, liderDe])
 }
