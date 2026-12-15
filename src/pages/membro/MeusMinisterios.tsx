@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Carregando } from '../../components/Blocos'
-import { useAuth } from '../../lib/auth'
+import { useAcessos, useAuth } from '../../lib/auth'
 import Publica from '../publico/Publica'
-import { supabase, type LiderMinisterio, type MembroMinisterio, type Ministerio } from '../../lib/supabase'
+import { supabase, traduzErro, type LiderMinisterio, type MembroMinisterio, type Ministerio } from '../../lib/supabase'
 import { linkWhatsapp, mensagemQueroServir, primeiroNome } from '../../lib/whatsapp'
 
 export default function MeusMinisterios() {
-  const { pessoa } = useAuth()
+  const { pessoa, perfil, recarregarPerfil } = useAuth()
+  const acessos = useAcessos()
+  const [enviando, setEnviando] = useState('')
+  const [erro, setErro] = useState('')
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [meus, setMeus] = useState<MembroMinisterio[]>([])
   const [lideres, setLideres] = useState<LiderMinisterio[]>([])
@@ -31,6 +34,17 @@ export default function MeusMinisterios() {
       ativo = false
     }
   }, [pessoa])
+
+  const pedidos = perfil?.ministerios_solicitados ?? []
+
+  const pedirParaServir = async (id: string) => {
+    setErro('')
+    setEnviando(id)
+    const { error } = await supabase.rpc('pedir_para_servir', { p_ministerios: [id] })
+    if (error) setErro(traduzErro(error.message))
+    else await recarregarPerfil()
+    setEnviando('')
+  }
 
   const lideresDe = (id: string) => lideres.filter((l) => l.ministerio_id === id)
   const onde = ministerios.filter((m) => meus.some((x) => x.ministerio_id === m.id))
@@ -85,7 +99,12 @@ export default function MeusMinisterios() {
           </ul>
 
           <h2 className="titulo-secao">Ministérios da igreja</h2>
-          <p className="suave">Tem vontade de servir? Toque em "Quero servir" e fale direto com o líder.</p>
+          <p className="suave">
+            {acessos.equipe
+              ? 'Tem vontade de servir? Toque em "Quero servir" e fale direto com o líder.'
+              : 'Tem vontade de servir? Toque em "Quero servir" e seu pedido chega ao líder do ministério.'}
+          </p>
+          {erro && <p className="erro">{erro}</p>}
           <ul className="cartoes">
             {outros.map((m) => {
               const ls = lideresDe(m.id)
@@ -102,7 +121,13 @@ export default function MeusMinisterios() {
                     </div>
                   </div>
                   <p className="suave">{ls.length ? `Líder: ${ls.map((l) => l.nome).join(' e ')}` : 'Líder ainda não definido'}</p>
-                  {contato?.whatsapp && (
+                  {!acessos.equipe && pedidos.includes(m.id) && <p className="aviso">✅ Pedido enviado. O líder vai entrar em contato com você.</p>}
+                  {!acessos.equipe && !pedidos.includes(m.id) && ls.length > 0 && (
+                    <button type="button" className="botao grande" disabled={enviando === m.id} onClick={() => pedirParaServir(m.id)}>
+                      {enviando === m.id ? 'Enviando…' : 'Quero servir'}
+                    </button>
+                  )}
+                  {acessos.equipe && contato?.whatsapp && (
                     <a
                       className="botao whatsapp grande"
                       href={linkWhatsapp(contato.whatsapp, mensagemQueroServir(contato.nome, m.nome, pessoa?.nome ?? ''))}

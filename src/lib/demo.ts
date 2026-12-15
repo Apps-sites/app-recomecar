@@ -708,7 +708,8 @@ function executarRpc(nome: string, args: Linha): Resultado {
       .filter((m) => m.lider)
       .map((m) => {
         const p = banco.pessoas.find((x) => x.id === m.pessoa_id)
-        return { ministerio_id: m.ministerio_id, pessoa_id: m.pessoa_id, nome: p?.nome ?? '', whatsapp: p?.whatsapp ?? null }
+        const equipe = ['admin', 'secretaria', 'acolhimento', 'servo'].includes(String(euPerfil?.papel)) || banco.ministerio_membros.some((v) => v.lider && banco.pessoas.find((x) => x.id === v.pessoa_id)?.perfil_id === eu)
+        return { ministerio_id: m.ministerio_id, pessoa_id: m.pessoa_id, nome: p?.nome ?? '', whatsapp: equipe ? (p?.whatsapp ?? null) : null }
       })
     return { data: lideres, error: null }
   }
