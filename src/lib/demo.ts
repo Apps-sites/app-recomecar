@@ -6,11 +6,13 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 
 type Linha = Record<string, unknown>
-type Tabela = 'perfis' | 'visitantes' | 'contatos' | 'convites' | 'pessoas' | 'familias' | 'ministerios' | 'ministerio_membros'
+type Tabela =
+  | 'perfis' | 'visitantes' | 'contatos' | 'convites' | 'pessoas' | 'familias' | 'ministerios' | 'ministerio_membros'
+  | 'escalas' | 'escala_integrantes' | 'comunicados' | 'comunicado_leituras' | 'eventos' | 'pedidos_equipe' | 'auditoria'
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v3'
+const CHAVE_BANCO = 'recomecar-demo-banco-v4'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -21,6 +23,7 @@ export const PERSONAS_DEMO = [
   { id: 'demo-joana', nome: 'Joana (secretaria)' },
   { id: 'demo-ricardo', nome: 'Ricardo (líder do Louvor)' },
   { id: 'demo-lourdes', nome: 'Dona Lourdes (membro, 74 anos)' },
+  { id: 'demo-mateus', nome: 'Mateus (servo: Louvor, Mídia, Jovens)' },
 ]
 
 export function personaDemo(): string {
@@ -45,9 +48,10 @@ function dadosIniciais(): Banco {
     { id: 'demo-carlos', nome: 'Carlos Henrique', email: 'carlos@exemplo.com', papel: 'acolhimento', criado_em: atras(30) },
     { id: 'demo-ricardo', nome: 'Ricardo Alves', email: 'ricardo@exemplo.com', papel: 'membro', criado_em: atras(25) },
     { id: 'demo-lourdes', nome: 'Lourdes Mendes', email: 'lourdes@exemplo.com', papel: 'membro', criado_em: atras(20) },
-    { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'pendente', criado_em: atras(1) },
-    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'pendente', criado_em: atras(0, 3) },
-  ]
+    { id: 'demo-mateus', nome: 'Mateus Pereira', email: 'mateus@exemplo.com', papel: 'servo', telefone: '(31) 90000-0034', criado_em: atras(15) },
+    { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'pendente', telefone: '(31) 90000-0091', ministerios_solicitados: ['min-7', 'min-1'], criado_em: atras(1) },
+    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'pendente', telefone: '(31) 90000-0092', ministerios_solicitados: ['min-5', 'min-8', 'min-9'], criado_em: atras(0, 3) },
+  ].map((p) => ({ foto: null, telefone: null, ministerios_solicitados: [], ...p }))
   const v = (dados: Linha): Linha => ({
     id: novoId(),
     bairro: 'Lajinha',
@@ -108,6 +112,7 @@ const MINISTERIOS: [string, string, string, string[]][] = [
   ['📖', 'Ensino / Escola bíblica', 'Classes da Escola bíblica e cursos da igreja.', ['Professor(a)', 'Auxiliar', 'Secretário(a) de classe']],
   ['🧺', 'Ação social', 'Doações, cestas básicas e apoio às famílias do bairro.', ['Coordenação', 'Voluntário(a)']],
   ['🏠', 'Visitação e cuidado pastoral', 'Visita e acompanha quem precisa de cuidado.', ['Visitador(a)']],
+  ['🛡️', 'Homens', 'Encontros, oração e discipulado entre os irmãos.', ['Coordenação', 'Participante']],
 ]
 
 function pessoasEMinisterios(idDonaCida: unknown) {
@@ -173,7 +178,7 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const patricia = pessoa('Patrícia Gomes', { nascimento: nasc(20, 44), bairro: 'Palmares' })
   const sergio = pessoa('Sérgio Dias', { nascimento: nasc(130, 61) })
   const vitoria = pessoa('Vitória Santos', { nascimento: nasc(6, 19), situacao: 'congregado' })
-  const mateus = pessoa('Mateus Pereira', { nascimento: nasc(5, 22) })
+  const mateus = pessoa('Mateus Pereira', { perfil_id: 'demo-mateus', email: 'mateus@exemplo.com', nascimento: nasc(5, 22) })
   const debora = pessoa('Débora Cardoso', { nascimento: nasc(160, 30) })
   pessoa('Dona Cida', { nascimento: nasc(240, 69), situacao: 'congregado', visitante_id: idDonaCida, criado_em: atras(10) })
 
@@ -213,7 +218,66 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   serve('Visitação e cuidado pastoral', sergio, 'Visitador(a)', true)
   serve('Visitação e cuidado pastoral', pastor, 'Visitador(a)', true)
 
-  return { pessoas, familias, ministerios, ministerio_membros }
+  // ----- Área da equipe: escalas, comunicados, agenda, pedidos, registro -----
+  const escalas: Linha[] = []
+  const escala_integrantes: Linha[] = []
+  const escala = (ministerio: string, titulo: string, data: string, hora: string, integrantes: [string, string, string?, string?, boolean?][], obs: string | null = null, local = 'Templo') => {
+    const id = novoId()
+    escalas.push({ id, ministerio_id: min(ministerio), titulo, data, hora, local, observacoes: obs, criado_por: ID_PASTOR_DEMO, criado_em: atras(6), atualizado_em: atras(6) })
+    for (const [pessoa_id, funcao, status = 'pendente', motivo, alterada = false] of integrantes)
+      escala_integrantes.push({ escala_id: id, pessoa_id, funcao, status, motivo: motivo ?? null, respondido_em: status === 'pendente' ? null : atras(1), alterada })
+    return id
+  }
+  const domingo = diaDaSemana(0)
+  const quarta = diaDaSemana(3)
+  const sabado = diaDaSemana(6)
+  escala('Louvor e adoração', 'Culto da família', domingo, '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [camila, 'Teclado', 'confirmado'], [mateus, 'Bateria'], [vitoria, 'Vocal', 'indisponivel', 'Vou viajar com a família']], 'Chegar 1 hora antes para a passagem de som.')
+  escala('Louvor e adoração', 'Culto de oração', quarta, '19:30:00', [[debora, 'Vocal', 'confirmado'], [camila, 'Teclado']])
+  escala('Mídia e comunicação', 'Culto da família', domingo, '18:00:00', [[gustavo, 'Transmissão', 'confirmado'], [mateus, 'Projeção', 'pendente', undefined, true]], 'Testar o novo projetor antes do culto.')
+  escala('Jovens', 'Culto de jovens', sabado, '19:00:00', [[ricardo, 'Coordenação', 'confirmado'], [mateus, 'Auxiliar', 'confirmado'], [gustavo, 'Participante']])
+  escala('Diaconia', 'Culto da família', domingo, '18:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'confirmado'], [sebastiao, 'Diácono', 'indisponivel', 'Consulta médica']], 'Domingo de Santa Ceia.')
+  escala('Recepção e acolhimento', 'Culto da família', domingo, '18:00:00', [[ana, 'Acolhimento', 'confirmado'], [carlos, 'Acolhimento'], [joana, 'Recepcionista', 'confirmado']])
+  escala('Intercessão', 'Culto de oração', quarta, '19:30:00', [[rute, 'Intercessor(a)', 'confirmado'], [lourdes, 'Intercessor(a)', 'confirmado'], [sebastiao, 'Intercessor(a)']])
+  escala('Louvor e adoração', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [mateus, 'Bateria', 'confirmado'], [vitoria, 'Vocal', 'confirmado']])
+  escala('Diaconia', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'indisponivel', 'Trabalho']])
+
+  const comunicados: Linha[] = []
+  const comunicado = (titulo: string, texto: string, publico: string, ministerio: string | null, autor_id: string, autor_nome: string, dias: number, urgente = false) =>
+    comunicados.push({ id: novoId(), titulo, texto, publico, ministerio_id: ministerio ? min(ministerio) : null, urgente, autor_id, autor_nome, criado_em: atras(dias, 2) })
+  comunicado('Santa Ceia neste domingo', 'Neste domingo teremos a Santa Ceia. Diáconos, cheguem às 17h para a preparação. Toda a equipe: venham de coração preparado.', 'geral', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 0, true)
+  comunicado('Reunião geral de servos', 'No próximo sábado, às 9h, teremos a reunião geral de servos com café da manhã. Contamos com todos!', 'geral', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 2)
+  comunicado('Ensaio no sábado', 'Ensaio às 15h no templo. Vamos passar as músicas novas da Ceia.', 'ministerio', 'Louvor e adoração', 'demo-ricardo', 'Ricardo Alves', 1)
+  comunicado('Novo projetor', 'O projetor novo já está instalado. Quem estiver na projeção, chegue 30 minutos antes para testar.', 'ministerio', 'Mídia e comunicação', 'demo-joana', 'Joana Ribeiro', 3)
+  comunicado('Reunião de líderes', 'Líderes: reunião na quinta-feira, às 20h, para o planejamento do próximo trimestre.', 'lideres', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 4)
+  comunicado('Escala da Ceia', 'Confiram a escala da Ceia. Quem não puder, avise pelo app até sexta.', 'ministerio', 'Diaconia', 'demo-joana', 'Joana Ribeiro', 5)
+
+  const eventos: Linha[] = []
+  const evento = (titulo: string, data: string, hora: string | null, local: string | null, ministerio: string | null, descricao: string | null = null) =>
+    eventos.push({ id: novoId(), titulo, descricao, data, hora, local, ministerio_id: ministerio ? min(ministerio) : null, criado_por: ID_PASTOR_DEMO, criado_em: atras(10) })
+  evento('Reunião geral de servos', sabado, '09:00:00', 'Templo', null, 'Café da manhã e alinhamento do semestre.')
+  evento('Ensaio do louvor', sabado, '15:00:00', 'Templo', 'Louvor e adoração')
+  evento('Santa Ceia', domingo, '18:00:00', 'Templo', null)
+  evento('Retiro de jovens', diaDaSemana(5, 14), '19:00:00', 'Sítio Esperança', 'Jovens', 'Saída sexta à noite, volta domingo.')
+  evento('Treinamento da recepção', diaDaSemana(2, 7), '19:30:00', 'Sala 2', 'Recepção e acolhimento')
+  evento('Culto de ação de graças', diaDaSemana(0, 21), '18:00:00', 'Templo', null)
+
+  const pedidos_equipe: Linha[] = [
+    { id: novoId(), ministerio_id: min('Louvor e adoração'), tipo: 'incluir', pessoa_id: null, texto: 'O irmão Gabriel toca violão e quer servir no louvor. Podem incluir?', status: 'aberto', resposta: null, autor_id: 'demo-ricardo', criado_em: atras(1, 4), resolvido_em: null },
+  ]
+  const auditoria: Linha[] = [
+    { id: 3, quando: atras(2), autor_id: ID_PASTOR_DEMO, autor_nome: 'Pastor (demonstração)', tabela: 'comunicados', acao: 'insert', registro: null, detalhes: { depois: { titulo: 'Reunião geral de servos' } } },
+    { id: 2, quando: atras(15), autor_id: ID_PASTOR_DEMO, autor_nome: 'Pastor (demonstração)', tabela: 'perfis', acao: 'update', registro: 'demo-mateus', detalhes: { antes: { nome: 'Mateus Pereira', papel: 'pendente' }, depois: { nome: 'Mateus Pereira', papel: 'servo' } } },
+    { id: 1, quando: atras(30), autor_id: 'demo-joana', autor_nome: 'Joana Ribeiro', tabela: 'ministerio_membros', acao: 'insert', registro: null, detalhes: { depois: { funcao: 'Bateria' } } },
+  ]
+
+  return { pessoas, familias, ministerios, ministerio_membros, escalas, escala_integrantes, comunicados, comunicado_leituras: [], eventos, pedidos_equipe, auditoria }
+}
+
+/** Próximo dia da semana (0 = domingo) a partir de hoje, mais `extra` dias, em AAAA-MM-DD */
+function diaDaSemana(dia: number, extra = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + ((dia - d.getDay() + 7) % 7) + extra)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function lerBanco(): Banco {
@@ -249,11 +313,13 @@ class Consulta implements PromiseLike<Resultado> {
   private tabela: Tabela
   private operacao: 'select' | 'insert' | 'update' | 'delete'
   private dados?: Linha | Linha[]
+  private ignorarRepetidos = false
 
-  constructor(tabela: Tabela, operacao: 'select' | 'insert' | 'update' | 'delete', dados?: Linha | Linha[]) {
+  constructor(tabela: Tabela, operacao: 'select' | 'insert' | 'update' | 'delete', dados?: Linha | Linha[], ignorarRepetidos = false) {
     this.tabela = tabela
     this.operacao = operacao
     this.dados = dados
+    this.ignorarRepetidos = ignorarRepetidos
   }
 
   select() {
@@ -265,6 +331,14 @@ class Consulta implements PromiseLike<Resultado> {
   }
   in(col: string, valores: unknown[]) {
     this.filtros.push((l) => valores.includes(l[col]))
+    return this
+  }
+  gte(col: string, valor: unknown) {
+    this.filtros.push((l) => String(l[col] ?? '') >= String(valor))
+    return this
+  }
+  lte(col: string, valor: unknown) {
+    this.filtros.push((l) => String(l[col] ?? '') <= String(valor))
     return this
   }
   neq(col: string, valor: unknown) {
@@ -293,26 +367,73 @@ class Consulta implements PromiseLike<Resultado> {
 
   private executar(): Resultado {
     const banco = lerBanco()
+    for (const t of Object.keys(dadosVazios) as Tabela[]) banco[t] ??= []
     const linhas = banco[this.tabela]
     const passa = (l: Linha) => this.filtros.every((f) => f(l))
 
     if (this.operacao === 'insert') {
-      const novos = (Array.isArray(this.dados) ? this.dados : [this.dados!]).map((d) => this.completar(d))
+      let novos = (Array.isArray(this.dados) ? this.dados : [this.dados!]).map((d) => this.completar(d, banco))
       if (this.tabela === 'convites' && novos.some((n) => [...banco.perfis, ...banco.convites].some((p) => p.email === n.email)))
         return { data: null, error: { message: 'Este e-mail já tem conta ou convite.' } }
+      if (this.tabela === 'escala_integrantes') {
+        for (const n of novos) {
+          const e = banco.escalas.find((x) => x.id === n.escala_id)
+          if (!banco.ministerio_membros.some((m) => m.pessoa_id === n.pessoa_id && m.ministerio_id === e?.ministerio_id))
+            return { data: null, error: { message: 'Esta pessoa não serve neste ministério.' } }
+        }
+      }
+      const chave = CHAVES[this.tabela]
+      if (chave) {
+        const igual = (a: Linha, b: Linha) => chave.every((k) => a[k] === b[k])
+        const repetido = novos.some((n) => linhas.some((l) => igual(l, n)))
+        if (repetido && !this.ignorarRepetidos) return { data: null, error: { message: 'Já cadastrado.' } }
+        novos = novos.filter((n) => !linhas.some((l) => igual(l, n)))
+      }
       linhas.push(...novos)
       if (this.tabela === 'contatos') for (const c of novos) aposContato(banco, c)
+      for (const n of novos) auditarDemo(banco, this.tabela, 'insert', null, n)
       gravarBanco(banco)
       return { data: this.umSo ? novos[0] : novos, error: null }
     }
     if (this.operacao === 'update') {
-      for (const l of linhas) if (passa(l)) Object.assign(l, this.dados)
+      for (const l of linhas)
+        if (passa(l)) {
+          const antes = { ...l }
+          Object.assign(l, this.dados)
+          if (this.tabela === 'escalas') {
+            l.atualizado_em = new Date().toISOString()
+            if (antes.data !== l.data || antes.hora !== l.hora || antes.local !== l.local)
+              for (const i of banco.escala_integrantes)
+                if (i.escala_id === l.id) Object.assign(i, { status: 'pendente', motivo: null, respondido_em: null, alterada: true })
+          }
+          if (this.tabela === 'escala_integrantes' && (antes.status !== l.status || antes.motivo !== l.motivo)) {
+            l.respondido_em = new Date().toISOString()
+            l.alterada = false
+            if (l.status !== 'indisponivel') l.motivo = null
+          }
+          if (this.tabela === 'comunicados') l.autor_nome = antes.autor_nome
+          auditarDemo(banco, this.tabela, 'update', antes, l)
+        }
       gravarBanco(banco)
       return { data: null, error: null }
     }
     if (this.operacao === 'delete') {
-      const apagados = linhas.filter(passa).map((l) => l.id)
+      const removidas = linhas.filter(passa)
+      const apagados = removidas.map((l) => l.id)
+      for (const l of removidas) auditarDemo(banco, this.tabela, 'delete', l, null)
       banco[this.tabela] = linhas.filter((l) => !passa(l))
+      if (this.tabela === 'escalas') banco.escala_integrantes = banco.escala_integrantes.filter((i) => !apagados.includes(i.escala_id))
+      if (this.tabela === 'comunicados') banco.comunicado_leituras = banco.comunicado_leituras.filter((i) => !apagados.includes(i.comunicado_id))
+      if (this.tabela === 'ministerios') {
+        banco.ministerio_membros = banco.ministerio_membros.filter((m) => !apagados.includes(m.ministerio_id))
+        const escalasFora = banco.escalas.filter((e) => apagados.includes(e.ministerio_id)).map((e) => e.id)
+        banco.escalas = banco.escalas.filter((e) => !apagados.includes(e.ministerio_id))
+        banco.escala_integrantes = banco.escala_integrantes.filter((i) => !escalasFora.includes(i.escala_id))
+        banco.comunicados = banco.comunicados.filter((c) => !apagados.includes(c.ministerio_id))
+        banco.eventos = banco.eventos.filter((c) => !apagados.includes(c.ministerio_id))
+        banco.pedidos_equipe = banco.pedidos_equipe.filter((c) => !apagados.includes(c.ministerio_id))
+      }
+      if (this.tabela === 'pessoas') banco.escala_integrantes = banco.escala_integrantes.filter((m) => !apagados.includes(m.pessoa_id))
       if (this.tabela === 'visitantes') banco.contatos = banco.contatos.filter((c) => !apagados.includes(c.visitante_id))
       if (this.tabela === 'pessoas') banco.ministerio_membros = banco.ministerio_membros.filter((m) => !apagados.includes(m.pessoa_id))
       if (this.tabela === 'familias') for (const p of banco.pessoas) if (apagados.includes(p.familia_id)) Object.assign(p, { familia_id: null, parentesco: null })
@@ -331,8 +452,19 @@ class Consulta implements PromiseLike<Resultado> {
     return { data: this.umSo ? resultado[0] ?? null : resultado, error: null }
   }
 
-  private completar(d: Linha): Linha {
+  private completar(d: Linha, banco: Banco): Linha {
     const agora = new Date().toISOString()
+    const eu = personaDemo()
+    if (this.tabela === 'escalas')
+      return { id: novoId(), titulo: 'Culto', local: 'Templo', observacoes: null, criado_por: eu, criado_em: agora, atualizado_em: agora, ...d }
+    if (this.tabela === 'escala_integrantes') return { funcao: null, status: 'pendente', motivo: null, respondido_em: null, alterada: false, ...d }
+    if (this.tabela === 'comunicados')
+      return { id: novoId(), publico: 'geral', ministerio_id: null, urgente: false, ...d, autor_id: eu, autor_nome: nomeDemo(banco, eu), criado_em: agora }
+    if (this.tabela === 'comunicado_leituras') return { perfil_id: eu, lido_em: agora, ...d }
+    if (this.tabela === 'eventos') return { id: novoId(), descricao: null, hora: null, local: null, ministerio_id: null, criado_por: eu, criado_em: agora, ...d }
+    if (this.tabela === 'pedidos_equipe')
+      return { id: novoId(), pessoa_id: null, status: 'aberto', resposta: null, autor_id: eu, criado_em: agora, resolvido_em: null, ...d }
+    if (this.tabela === 'ministerios') return { id: novoId(), descricao: null, icone: null, funcoes: [], ordem: 99, ...d }
     if (this.tabela === 'visitantes')
       return { id: novoId(), status: 'novo', responsavel_id: null, ultimo_contato_em: null, criado_em: agora, ...d }
     if (this.tabela === 'contatos') return { id: novoId(), criado_em: agora, ...d }
@@ -342,6 +474,51 @@ class Consulta implements PromiseLike<Resultado> {
     if (this.tabela === 'ministerio_membros') return { funcao: null, lider: false, desde: agora, ...d }
     return { criado_em: agora, ...d }
   }
+}
+
+const dadosVazios: Record<Tabela, true> = {
+  perfis: true, visitantes: true, contatos: true, convites: true, pessoas: true, familias: true, ministerios: true,
+  ministerio_membros: true, escalas: true, escala_integrantes: true, comunicados: true, comunicado_leituras: true,
+  eventos: true, pedidos_equipe: true, auditoria: true,
+}
+
+/** Chaves primárias compostas (para recusar repetidos, como o banco real) */
+const CHAVES: Partial<Record<Tabela, string[]>> = {
+  ministerio_membros: ['ministerio_id', 'pessoa_id'],
+  escala_integrantes: ['escala_id', 'pessoa_id'],
+  comunicado_leituras: ['comunicado_id', 'perfil_id'],
+}
+
+function nomeDemo(banco: Banco, perfilId: string): string {
+  const pessoa = banco.pessoas.find((p) => p.perfil_id === perfilId)
+  const perfil = banco.perfis.find((p) => p.id === perfilId)
+  return String(pessoa?.nome ?? perfil?.nome ?? perfil?.email ?? '')
+}
+
+// Mesmo comportamento do registro de alterações do banco real
+const AUDITADAS: Tabela[] = ['ministerios', 'ministerio_membros', 'escalas', 'comunicados', 'eventos', 'convites', 'pedidos_equipe']
+function auditarDemo(banco: Banco, tabela: Tabela, acao: string, antes: Linha | null, depois: Linha | null) {
+  const apagar = acao === 'delete' && ['pessoas', 'familias', 'visitantes', 'perfis'].includes(tabela)
+  const papel = tabela === 'perfis' && acao === 'update' && antes?.papel !== depois?.papel
+  if (!AUDITADAS.includes(tabela) && !apagar && !papel) return
+  const tirarFoto = (l: Linha | null) => {
+    if (!l) return undefined
+    const { foto: _foto, ...resto } = l
+    void _foto
+    return resto
+  }
+  const v = depois ?? antes ?? {}
+  const id = Math.max(0, ...banco.auditoria.map((a) => Number(a.id))) + 1
+  banco.auditoria.push({
+    id,
+    quando: new Date().toISOString(),
+    autor_id: personaDemo(),
+    autor_nome: nomeDemo(banco, personaDemo()),
+    tabela,
+    acao,
+    registro: String(v.id ?? v.email ?? [v.ministerio_id, v.escala_id, v.pessoa_id].filter(Boolean).join(':')),
+    detalhes: { antes: tirarFoto(antes), depois: tirarFoto(depois) },
+  })
 }
 
 // Mesmo comportamento do gatilho do banco real (apos_contato)
@@ -398,7 +575,21 @@ export function criarClienteDemo(): SupabaseClient {
       return { data: { subscription: { unsubscribe: () => ouvintes.delete(f) } } }
     },
     signInWithPassword: async () => entrar(),
-    signUp: async () => entrar(),
+    signUp: async (dados: { email: string; options?: { data?: Linha } }) => {
+      const meta = dados.options?.data ?? {}
+      // Cadastro de servo: cria a conta pendente e pede a confirmação do e-mail (não entra)
+      if (Array.isArray(meta.ministerios)) {
+        const banco = lerBanco()
+        const email = String(dados.email).toLowerCase()
+        if (banco.perfis.some((p) => p.email === email)) return { data: { user: null, session: null }, error: { message: 'User already registered' } }
+        const id = novoId()
+        const validos = (meta.ministerios as unknown[]).map(String).filter((m) => banco.ministerios.some((x) => x.id === m))
+        banco.perfis.push({ id, nome: String(meta.nome ?? ''), email, papel: 'pendente', telefone: meta.telefone ?? null, foto: null, ministerios_solicitados: validos, criado_em: new Date().toISOString() })
+        gravarBanco(banco)
+        return { data: { user: { id, email }, session: null }, error: null }
+      }
+      return entrar()
+    },
     signInWithOAuth: async () => entrar(),
     resetPasswordForEmail: async () => ({ data: {}, error: null }),
     updateUser: async () => ({ data: {}, error: null }),
@@ -410,28 +601,96 @@ export function criarClienteDemo(): SupabaseClient {
   }
   const from = (tabela: Tabela) => ({
     select: () => new Consulta(tabela, 'select'),
+    upsert: (dados: Linha | Linha[], opcoes?: { ignoreDuplicates?: boolean }) => new Consulta(tabela, 'insert', dados, opcoes?.ignoreDuplicates ?? false),
     insert: (dados: Linha | Linha[]) => new Consulta(tabela, 'insert', dados),
     update: (dados: Linha) => new Consulta(tabela, 'update', dados),
     delete: () => new Consulta(tabela, 'delete'),
   })
-  const rpc = (nome: string) => ({
+  const rpc = (nome: string, args?: Linha) => ({
     then<A = Resultado, B = never>(
       ok?: ((r: Resultado) => A | PromiseLike<A>) | null,
       falha?: ((e: unknown) => B | PromiseLike<B>) | null,
     ): PromiseLike<A | B> {
-      return new Promise<Resultado>((resolve) => setTimeout(() => resolve(executarRpc(nome)), 120)).then(ok, falha)
+      return new Promise<Resultado>((resolve) => setTimeout(() => resolve(executarRpc(nome, args ?? {})), 120)).then(ok, falha)
     },
   })
   return { auth, from, rpc } as unknown as SupabaseClient
 }
 
 // Mesmo comportamento das funções do banco real
-function executarRpc(nome: string): Resultado {
+function executarRpc(nome: string, args: Linha): Resultado {
   const banco = lerBanco()
+  for (const t of Object.keys(dadosVazios) as Tabela[]) banco[t] ??= []
+  const eu = personaDemo()
+  const euPerfil = banco.perfis.find((p) => p.id === eu)
+  if (nome === 'definir_minha_foto') {
+    if (euPerfil) euPerfil.foto = args.p_foto ?? null
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'atualizar_meu_perfil') {
+    const nomeNovo = String(args.p_nome ?? '').trim()
+    if (nomeNovo.length < 2) return { data: null, error: { message: 'Digite o seu nome.' } }
+    if (euPerfil) Object.assign(euPerfil, { nome: nomeNovo, telefone: args.p_telefone || null })
+    const p = banco.pessoas.find((x) => x.perfil_id === eu)
+    const digitos = String(args.p_telefone ?? '').replace(/\D/g, '')
+    if (p) Object.assign(p, { nome: nomeNovo, whatsapp: digitos || p.whatsapp })
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'definir_acesso') {
+    if (euPerfil?.papel !== 'admin') return { data: null, error: { message: 'Somente o administrador pode aprovar e definir acessos.' } }
+    const alvo = banco.perfis.find((p) => p.id === args.p_perfil)
+    if (!alvo) return { data: null, error: { message: 'Conta não encontrada.' } }
+    if (alvo.id === eu && args.p_papel !== 'admin') return { data: null, error: { message: 'Você não pode tirar o seu próprio acesso de administrador.' } }
+    const antes = { ...alvo }
+    alvo.papel = args.p_papel
+    auditarDemo(banco, 'perfis', 'update', antes, alvo)
+    if (args.p_papel !== 'recusado') {
+      let p = banco.pessoas.find((x) => x.perfil_id === alvo.id) ?? banco.pessoas.find((x) => !x.perfil_id && x.email && x.email === alvo.email)
+      if (!p) {
+        p = { id: novoId(), nome: alvo.nome || String(alvo.email).split('@')[0], email: alvo.email, whatsapp: String(alvo.telefone ?? '').replace(/\D/g, '') || null, perfil_id: alvo.id, situacao: 'membro', nascimento: null, bairro: null, membro_desde: null, familia_id: null, parentesco: null, visitante_id: null, criado_em: new Date().toISOString() }
+        banco.pessoas.push(p)
+      }
+      p.perfil_id = alvo.id
+      const lider = ((args.p_lider_de as string[] | null) ?? [])
+      const mins = [...new Set([...((args.p_ministerios as string[] | null) ?? []), ...lider])]
+      const pid = p.id
+      const fora = banco.ministerio_membros.filter((m) => m.pessoa_id === pid && !mins.includes(String(m.ministerio_id)))
+      for (const f of fora) auditarDemo(banco, 'ministerio_membros', 'delete', f, null)
+      banco.ministerio_membros = banco.ministerio_membros.filter((m) => !(m.pessoa_id === pid && !mins.includes(String(m.ministerio_id))))
+      for (const m of mins) {
+        const v = banco.ministerio_membros.find((x) => x.pessoa_id === pid && x.ministerio_id === m)
+        if (v) v.lider = lider.includes(m)
+        else {
+          const novo = { ministerio_id: m, pessoa_id: pid, funcao: null, lider: lider.includes(m), desde: new Date().toISOString() }
+          banco.ministerio_membros.push(novo)
+          auditarDemo(banco, 'ministerio_membros', 'insert', null, novo)
+        }
+      }
+      alvo.ministerios_solicitados = []
+    }
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'integrantes_visiveis') {
+    const minha = banco.pessoas.find((x) => x.perfil_id === eu)
+    const admin = ['admin', 'secretaria'].includes(String(euPerfil?.papel))
+    const meus = banco.ministerio_membros.filter((m) => m.pessoa_id === minha?.id).map((m) => m.ministerio_id)
+    const linhas = banco.ministerio_membros
+      .filter((m) => admin || meus.includes(m.ministerio_id))
+      .map((m) => {
+        const p = banco.pessoas.find((x) => x.id === m.pessoa_id)
+        const pf = banco.perfis.find((x) => x.id === p?.perfil_id)
+        return { ministerio_id: m.ministerio_id, pessoa_id: m.pessoa_id, nome: p?.nome ?? '', funcao: m.funcao, lider: m.lider, foto: pf?.foto ?? null }
+      })
+      .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
+    return { data: linhas, error: null }
+  }
   if (nome === 'meu_cadastro') {
     const id = personaDemo()
     const perfil = banco.perfis.find((p) => p.id === id)
-    if (!perfil || !['admin', 'secretaria', 'acolhimento', 'membro'].includes(String(perfil.papel))) return { data: [], error: null }
+    if (!perfil || !['admin', 'secretaria', 'acolhimento', 'servo', 'membro'].includes(String(perfil.papel))) return { data: [], error: null }
     let p = banco.pessoas.find((x) => x.perfil_id === id)
     if (!p) {
       p = banco.pessoas.find((x) => !x.perfil_id && x.email && x.email === perfil.email)

@@ -68,7 +68,7 @@ export default function Aniversarios() {
 
   return (
     <div className="tela">
-      <Voltar para="/equipe" texto="Área da equipe" />
+      <Voltar para="/equipe" texto="Início" />
       <h1>Aniversários</h1>
       <p className="suave">{acessos.secretaria ? 'Toda a igreja.' : 'Pessoas dos ministérios que você lidera.'}</p>
       {!pessoas && <Carregando />}

@@ -9,7 +9,7 @@ export const supabase = MODO_DEMO
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
     })
 
-export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'membro' | 'pendente' | 'recusado'
+export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'servo' | 'membro' | 'pendente' | 'recusado'
 
 export type Perfil = {
   id: string
@@ -17,6 +17,10 @@ export type Perfil = {
   email: string | null
   papel: Papel
   criado_em: string
+  /** Cadastro de servos (área da equipe) */
+  telefone?: string | null
+  foto?: string | null
+  ministerios_solicitados?: string[]
 }
 
 export type StatusVisitante = 'novo' | 'contatado' | 'integrando' | 'arquivado'
@@ -54,6 +58,7 @@ export const NOMES_PAPEL: Record<Papel, string> = {
   admin: 'Administrador (pastor)',
   secretaria: 'Secretaria',
   acolhimento: 'Acolhimento',
+  servo: 'Servo',
   membro: 'Membro',
   pendente: 'Aguardando autorização',
   recusado: 'Acesso recusado',
@@ -133,7 +138,117 @@ export function traduzErro(msg: string | undefined): string {
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.'
   if (/User already registered/i.test(msg)) return 'Já existe uma conta com este e-mail. Use "Entrar".'
   if (/Password should be/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.'
+  if (/Signups not allowed/i.test(msg)) return 'Os cadastros ainda não foram abertos. Fale com a secretaria da igreja.'
   if (/rate limit/i.test(msg)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   if (/Failed to fetch|NetworkError/i.test(msg)) return 'Sem conexão com a internet. Verifique e tente de novo.'
   return msg
+}
+
+// ---------------------------------------------------------------------
+// Área da equipe: escalas, comunicados, agenda, pedidos e registro
+// ---------------------------------------------------------------------
+export type StatusEscala = 'pendente' | 'confirmado' | 'indisponivel'
+
+export type Escala = {
+  id: string
+  ministerio_id: string
+  titulo: string
+  data: string // AAAA-MM-DD
+  hora: string // HH:MM:SS
+  local: string
+  observacoes: string | null
+  criado_por: string | null
+  criado_em: string
+  atualizado_em: string
+}
+
+export type Integrante = {
+  escala_id: string
+  pessoa_id: string
+  funcao: string | null
+  status: StatusEscala
+  motivo: string | null
+  respondido_em: string | null
+  alterada: boolean
+}
+
+export type PublicoComunicado = 'geral' | 'ministerio' | 'lideres'
+
+export type Comunicado = {
+  id: string
+  titulo: string
+  texto: string
+  publico: PublicoComunicado
+  ministerio_id: string | null
+  urgente: boolean
+  autor_id: string | null
+  autor_nome: string | null
+  criado_em: string
+}
+
+export type Evento = {
+  id: string
+  titulo: string
+  descricao: string | null
+  data: string
+  hora: string | null
+  local: string | null
+  ministerio_id: string | null
+  criado_por: string | null
+  criado_em: string
+}
+
+export type TipoPedido = 'incluir' | 'remover' | 'funcao' | 'outro'
+
+export type PedidoEquipe = {
+  id: string
+  ministerio_id: string
+  tipo: TipoPedido
+  pessoa_id: string | null
+  texto: string
+  status: 'aberto' | 'atendido' | 'recusado'
+  resposta: string | null
+  autor_id: string | null
+  criado_em: string
+  resolvido_em: string | null
+}
+
+export type RegistroAuditoria = {
+  id: number
+  quando: string
+  autor_id: string | null
+  autor_nome: string | null
+  tabela: string
+  acao: 'insert' | 'update' | 'delete'
+  registro: string | null
+  detalhes: { antes?: Record<string, unknown>; depois?: Record<string, unknown> } | null
+}
+
+/** Quem serve nos ministérios que posso ver (rpc integrantes_visiveis) */
+export type IntegranteVisivel = {
+  ministerio_id: string
+  pessoa_id: string
+  nome: string
+  funcao: string | null
+  lider: boolean
+  foto: string | null
+}
+
+export const NOMES_STATUS_ESCALA: Record<StatusEscala, string> = {
+  pendente: 'Aguardando',
+  confirmado: 'Confirmado',
+  indisponivel: 'Indisponível',
+}
+
+export const NOMES_PUBLICO: Record<PublicoComunicado, string> = {
+  geral: 'Toda a equipe',
+  ministerio: 'Ministério',
+  lideres: 'Líderes',
+}
+
+export const NOMES_PEDIDO: Record<TipoPedido, string> = {
+  incluir: 'Incluir integrante',
+  remover: 'Remover integrante',
+  funcao: 'Mudar função',
+  outro: 'Outro pedido',
 }

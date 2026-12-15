@@ -97,3 +97,13 @@ Mudanças no banco de dados entram como um novo arquivo em `supabase/migrations/
 - Só a equipe liberada vê os dados. Ninguém de fora consegue ler a lista, nem com a chave pública.
 - Se a pessoa pedir, o administrador exclui todos os dados dela na ficha do visitante.
 - O formulário público aceita no máximo 60 cartões a cada 10 minutos, contra envios em massa.
+
+## Área da equipe (reformulação)
+
+Identidade própria (verde petróleo e turquesa), só dentro de `/equipe` — o restante do app não muda.
+
+- **Níveis de acesso:** Administrador (pastor/secretaria), Líder de ministério (marcado com estrela no ministério) e Servo. Cada nível tem seu painel e sua barra de navegação.
+- **Cadastro de servos:** `#/equipe/cadastro` — nome, e-mail, telefone, senha, foto opcional e vários ministérios (lista vem do banco). A conta nasce aguardando aprovação; o papel nunca vem do formulário.
+- **Aprovação:** `Solicitações` — o administrador aprova ou recusa, ajusta ministérios e define lideranças (`definir_acesso`, só admin).
+- **Escalas, comunicados, agenda, relatórios, registro de alterações** e pedidos dos líderes.
+- **Segurança no banco:** migração `supabase/migrations/0004_area_equipe.sql` (RLS por ministério, gatilhos de proteção e auditoria). O cadastro deixou de transformar o primeiro usuário em administrador: o papel de admin vem só do convite.

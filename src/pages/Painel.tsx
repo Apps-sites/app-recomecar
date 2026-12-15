@@ -88,7 +88,7 @@ export default function Painel() {
 
   return (
     <div className="tela">
-      <Voltar para="/equipe" texto="Área da equipe" />
+      <Voltar para="/equipe" texto="Início" />
       <h1>Visitantes</h1>
       {pedidos > 0 && (
         <Link to="/equipe/acessos" className="alerta-pedidos">

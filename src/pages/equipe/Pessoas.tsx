@@ -71,7 +71,7 @@ export default function Pessoas() {
 
   return (
     <div className="tela">
-      <Voltar para="/equipe" texto="Área da equipe" />
+      <Voltar para="/equipe" texto="Início" />
       <div className="titulo-com-botao">
         <h1>Pessoas e famílias</h1>
         <Link to="/equipe/pessoas/nova" className="botao principal">

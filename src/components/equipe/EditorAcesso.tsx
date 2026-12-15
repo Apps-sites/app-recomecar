@@ -1,0 +1,131 @@
+// Aprovar conta / ajustar acesso: nível, ministérios (vários) e lideranças.
+// Tudo é gravado de uma vez pela função definir_acesso, que só o administrador executa.
+import { Check, Star } from 'lucide-react'
+import { useState } from 'react'
+import { avisarNotificacoesMudaram } from '../../lib/equipe'
+import { supabase, traduzErro, type Ministerio, type Papel } from '../../lib/supabase'
+import { avisarPedidosMudaram } from '../../lib/pedidos'
+import { IconeMinisterio } from './ui'
+
+const NIVEIS: { papel: Papel; nome: string; texto: string }[] = [
+  { papel: 'servo', nome: 'Servo / Líder', texto: 'Escalas, comunicados e ministérios. Marque a estrela para tornar líder.' },
+  { papel: 'acolhimento', nome: 'Acolhimento', texto: 'Como servo, e também acompanha os visitantes.' },
+  { papel: 'secretaria', nome: 'Secretaria', texto: 'Administração da equipe, sem aprovar acessos.' },
+  { papel: 'admin', nome: 'Administrador', texto: 'Acesso completo, aprova contas e define permissões.' },
+  { papel: 'membro', nome: 'Somente membro', texto: 'Só a área do membro, sem a área da equipe.' },
+]
+
+export default function EditorAcesso(props: {
+  perfilId: string
+  papelAtual: Papel
+  ministerios: Ministerio[]
+  marcados: string[]
+  lideres: string[]
+  aprovar?: boolean
+  onSalvo: (msg: string) => void
+  onCancelar?: () => void
+}) {
+  const [papel, setPapel] = useState<Papel>(['pendente', 'recusado'].includes(props.papelAtual) ? 'servo' : props.papelAtual)
+  const [marcados, setMarcados] = useState<string[]>(props.marcados)
+  const [lideres, setLideres] = useState<string[]>(props.lideres)
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+
+  function alternar(id: string) {
+    if (marcados.includes(id)) {
+      setMarcados(marcados.filter((m) => m !== id))
+      setLideres(lideres.filter((m) => m !== id))
+    } else setMarcados([...marcados, id])
+  }
+
+  function alternarLider(id: string) {
+    if (lideres.includes(id)) setLideres(lideres.filter((m) => m !== id))
+    else {
+      setLideres([...lideres, id])
+      if (!marcados.includes(id)) setMarcados([...marcados, id])
+    }
+  }
+
+  async function salvar(novoPapel: Papel) {
+    setErro('')
+    if (novoPapel === 'recusado' && !confirm('Recusar o acesso desta conta?')) return
+    setSalvando(true)
+    const { error } = await supabase.rpc('definir_acesso', {
+      p_perfil: props.perfilId,
+      p_papel: novoPapel,
+      p_ministerios: marcados,
+      p_lider_de: lideres,
+    })
+    setSalvando(false)
+    if (error) return setErro(traduzErro(error.message))
+    avisarPedidosMudaram()
+    avisarNotificacoesMudaram()
+    props.onSalvo(novoPapel === 'recusado' ? 'Acesso recusado.' : props.aprovar ? 'Acesso aprovado.' : 'Acesso atualizado.')
+  }
+
+  return (
+    <div className="eq-editor-acesso eq-aparecer">
+      {erro && <p className="eq-erro">{erro}</p>}
+      <fieldset className="eq-campo">
+        <legend>Ministérios {marcados.length > 0 && <small>· {marcados.length} escolhido(s)</small>}</legend>
+        <p className="eq-suave">Toque para incluir. A estrela define quem lidera.</p>
+        <ul className="eq-escolher-ministerios">
+          {props.ministerios.map((m) => {
+            const marcado = marcados.includes(m.id)
+            const lider = lideres.includes(m.id)
+            return (
+              <li key={m.id} className={marcado ? 'marcado' : ''}>
+                <button type="button" className="eq-escolher" onClick={() => alternar(m.id)} aria-pressed={marcado}>
+                  <span className="eq-check" aria-hidden="true">
+                    {marcado && <Check size={16} />}
+                  </span>
+                  <IconeMinisterio ministerio={m} tamanho="p" />
+                  <span>{m.nome}</span>
+                </button>
+                <button
+                  type="button"
+                  className={lider ? 'eq-estrela ativo' : 'eq-estrela'}
+                  onClick={() => alternarLider(m.id)}
+                  aria-pressed={lider}
+                  aria-label={`Líder de ${m.nome}`}
+                  title="Líder deste ministério"
+                >
+                  <Star size={18} fill={lider ? 'currentColor' : 'none'} aria-hidden="true" />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </fieldset>
+      <fieldset className="eq-campo">
+        <legend>Nível de acesso</legend>
+        <div className="eq-opcoes-nivel">
+          {NIVEIS.map((n) => (
+            <label key={n.papel} className={papel === n.papel ? 'ativo' : ''}>
+              <input type="radio" name={`nivel-${props.perfilId}`} checked={papel === n.papel} onChange={() => setPapel(n.papel)} />
+              <span>
+                <strong>{n.papel === 'servo' && lideres.length ? 'Líder de ministério' : n.nome}</strong>
+                <small>{n.texto}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="eq-acoes-rapidas">
+        <button className="eq-btn eq-btn-principal" onClick={() => salvar(papel)} disabled={salvando}>
+          <Check size={18} aria-hidden="true" /> {props.aprovar ? 'Aprovar' : 'Salvar acesso'}
+        </button>
+        {props.aprovar && (
+          <button className="eq-btn eq-btn-perigo" onClick={() => salvar('recusado')} disabled={salvando}>
+            Recusar
+          </button>
+        )}
+        {props.onCancelar && (
+          <button className="eq-btn eq-btn-suave" onClick={props.onCancelar}>
+            Cancelar
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

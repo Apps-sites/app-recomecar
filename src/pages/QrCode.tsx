@@ -11,7 +11,7 @@ export default function QrCode() {
   return (
     <div className="tela">
       <div className="nao-imprimir">
-        <Voltar para="/equipe" texto="Área da equipe" />
+        <Voltar para="/equipe" texto="Início" />
       </div>
       <div className="nao-imprimir painel-bloco">
         <h1>QR Code da recepção</h1>

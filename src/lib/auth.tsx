@@ -10,10 +10,15 @@ type AuthState = {
   pessoa: Pessoa | null
   /** Ministérios em que a pessoa é líder */
   liderDe: string[]
+  /** Ministérios em que a pessoa serve (inclui os que lidera) */
+  servoDe: string[]
   recuperandoSenha: boolean
   recarregarPerfil: () => Promise<void>
   sair: () => Promise<void>
 }
+
+/** Foto escolhida no cadastro de servos, guardada até o primeiro acesso */
+export const CHAVE_FOTO_PENDENTE = 'recomecar-foto-pendente:'
 
 const AuthContext = createContext<AuthState | null>(null)
 
@@ -23,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [pessoa, setPessoa] = useState<Pessoa | null>(null)
   const [liderDe, setLiderDe] = useState<string[]>([])
+  const [servoDe, setServoDe] = useState<string[]>([])
   const [recuperandoSenha, setRecuperandoSenha] = useState(false)
 
   const buscarPerfil = useCallback(async (userId: string | undefined) => {
@@ -30,22 +36,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPerfil(null)
       setPessoa(null)
       setLiderDe([])
+      setServoDe([])
       return
     }
     const { data } = await supabase.from('perfis').select('*').eq('id', userId).maybeSingle()
-    const p = (data as Perfil | null) ?? null
+    let p = (data as Perfil | null) ?? null
+    // Foto escolhida no cadastro de servos: enviada no primeiro acesso
+    if (p && !p.foto && p.email) {
+      const chave = CHAVE_FOTO_PENDENTE + p.email.toLowerCase()
+      const foto = localStorage.getItem(chave)
+      if (foto) {
+        const r = await supabase.rpc('definir_minha_foto', { p_foto: foto })
+        if (!r.error) {
+          localStorage.removeItem(chave)
+          p = { ...p, foto }
+        }
+      }
+    }
     let cadastro: Pessoa | null = null
     let lider: string[] = []
+    let serve: string[] = []
     if (p && ehAutorizado(p)) {
       const r = await supabase.rpc('meu_cadastro')
       cadastro = ((r.data as Pessoa[] | null) ?? [])[0] ?? null
       if (cadastro) {
         const m = await supabase.from('ministerio_membros').select('*').eq('pessoa_id', cadastro.id)
-        lider = ((m.data as MembroMinisterio[] | null) ?? []).filter((x) => x.lider).map((x) => x.ministerio_id)
+        const vinculos = (m.data as MembroMinisterio[] | null) ?? []
+        lider = vinculos.filter((x) => x.lider).map((x) => x.ministerio_id)
+        serve = vinculos.map((x) => x.ministerio_id)
       }
     }
     setPessoa(cadastro)
     setLiderDe(lider)
+    setServoDe(serve)
     setPerfil(p)
   }, [])
 
@@ -79,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ carregando, sessao, perfil, pessoa, liderDe, recuperandoSenha, recarregarPerfil, sair }}>
+    <AuthContext.Provider value={{ carregando, sessao, perfil, pessoa, liderDe, servoDe, recuperandoSenha, recarregarPerfil, sair }}>
       {children}
     </AuthContext.Provider>
   )
@@ -92,19 +115,28 @@ export function useAuth(): AuthState {
 }
 
 export function ehAutorizado(perfil: Perfil | null): boolean {
-  return !!perfil && ['admin', 'secretaria', 'acolhimento', 'membro'].includes(perfil.papel)
+  return !!perfil && ['admin', 'secretaria', 'acolhimento', 'servo', 'membro'].includes(perfil.papel)
 }
 
+/** Nível na área da equipe */
+export type Nivel = 'admin' | 'lider' | 'servo'
+
 export type Acessos = {
-  /** Vê e acompanha os visitantes (Etapa 1) */
+  /** Nível na área da equipe (null = sem acesso) */
+  nivel: Nivel | null
+  /** Vê e acompanha os visitantes */
   visitantes: boolean
-  /** Cadastra pessoas, famílias e organiza os ministérios */
+  /** Administração: pessoas, famílias, ministérios, relatórios (pastor e secretaria) */
   secretaria: boolean
-  /** Vê a equipe de pelo menos um ministério */
+  /** Vê ministérios (os seus, ou todos na administração) */
   ministerios: boolean
-  /** Autoriza contas */
+  /** Organiza escalas e comunicados (administração ou líder) */
+  gerir: boolean
+  /** Aniversários da igreja (administração) ou da equipe (líder) */
+  aniversarios: boolean
+  /** Aprova contas, define permissões e vê o registro de alterações */
   admin: boolean
-  /** Tem alguma coisa na área da equipe */
+  /** Entra na área da equipe */
   equipe: boolean
 }
 
@@ -112,8 +144,19 @@ export function calcularAcessos(perfil: Perfil | null, liderDe: string[]): Acess
   const papel = perfil?.papel
   const secretaria = papel === 'admin' || papel === 'secretaria'
   const visitantes = secretaria || papel === 'acolhimento'
-  const ministerios = secretaria || liderDe.length > 0
-  return { visitantes, secretaria, ministerios, admin: papel === 'admin', equipe: visitantes || ministerios }
+  const lider = liderDe.length > 0
+  const nivel: Nivel | null = secretaria ? 'admin' : lider ? 'lider' : papel === 'servo' || papel === 'acolhimento' ? 'servo' : null
+  const equipe = nivel !== null
+  return {
+    nivel,
+    visitantes,
+    secretaria,
+    ministerios: equipe,
+    gerir: secretaria || lider,
+    aniversarios: secretaria || lider,
+    admin: papel === 'admin',
+    equipe,
+  }
 }
 
 export function useAcessos(): Acessos {
