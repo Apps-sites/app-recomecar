@@ -107,3 +107,9 @@ Identidade própria (verde petróleo e turquesa), só dentro de `/equipe` — o 
 - **Aprovação:** `Solicitações` — o administrador aprova ou recusa, ajusta ministérios e define lideranças (`definir_acesso`, só admin).
 - **Escalas, comunicados, agenda, relatórios, registro de alterações** e pedidos dos líderes.
 - **Segurança no banco:** migração `supabase/migrations/0004_area_equipe.sql` (RLS por ministério, gatilhos de proteção e auditoria). O cadastro deixou de transformar o primeiro usuário em administrador: o papel de admin vem só do convite.
+
+### Três níveis de conta (líder cadastra servos)
+
+- **Administrador** (poucas pessoas): visão geral e controle de tudo. Só ele dá acesso de líder ou de administrador.
+- **Líder**: nos ministérios que lidera, aprova quem se cadastrou escolhendo o ministério dele, inclui pessoas já cadastradas, cadastra servos novos, tira servos (não líderes), muda funções e monta escalas. Migração `0005_lider_cadastra_servos.sql`.
+- **Servo**: acompanha escalas (confirma ou avisa que não pode), comunicados, agenda e o próprio perfil.

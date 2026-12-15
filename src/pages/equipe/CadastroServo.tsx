@@ -11,7 +11,7 @@ import { carregarMinisterios, reduzirFoto } from '../../lib/equipe'
 import { supabase, traduzErro, type Ministerio } from '../../lib/supabase'
 import { MolduraEntrada } from './EntrarEquipe'
 
-function mascaraTelefone(v: string): string {
+export function mascaraTelefone(v: string): string {
   const d = v.replace(/\D/g, '').slice(0, 11)
   if (d.length <= 2) return d
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`

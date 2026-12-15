@@ -1,17 +1,18 @@
 // Solicitações de acesso (cadastros de servos) e pedidos dos líderes
-import { Check, Inbox, Mail, MessageCircle, Phone, X } from 'lucide-react'
+import { Check, Inbox, Mail, MessageCircle, Phone, UserCheck, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EditorAcesso from '../../components/equipe/EditorAcesso'
 import { Avatar, Cabecalho, Carregando, IconeMinisterio, Vazio } from '../../components/equipe/ui'
 import { useAcessos } from '../../lib/auth'
-import { avisarNotificacoesMudaram, carregarMinisterios, tempoAtras } from '../../lib/equipe'
+import { avisarNotificacoesMudaram, carregarMinisterios, carregarSolicitacoesServo, tempoAtras, type SolicitacaoServo } from '../../lib/equipe'
 import { NOMES_PEDIDO, supabase, traduzErro, type Ministerio, type PedidoEquipe, type Perfil, type Pessoa } from '../../lib/supabase'
 import { formatarTelefone } from '../../lib/whatsapp'
 
 export default function Solicitacoes() {
   const acessos = useAcessos()
   const [pendentes, setPendentes] = useState<Perfil[] | null>(null)
+  const [pedidosServir, setPedidosServir] = useState<SolicitacaoServo[]>([])
   const [pedidos, setPedidos] = useState<PedidoEquipe[]>([])
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [autores, setAutores] = useState<Record<string, string>>({})
@@ -19,11 +20,15 @@ export default function Solicitacoes() {
   const [aviso, setAviso] = useState('')
 
   const carregar = useCallback(async () => {
-    const [m, p, pe] = await Promise.all([
+    const [m, p, pe, ps] = await Promise.all([
       carregarMinisterios(),
       acessos.admin ? supabase.from('perfis').select('*').eq('papel', 'pendente').order('criado_em', { ascending: false }) : Promise.resolve({ data: [] }),
-      supabase.from('pedidos_equipe').select('*').order('criado_em', { ascending: false }),
+      acessos.secretaria ? supabase.from('pedidos_equipe').select('*').order('criado_em', { ascending: false }) : Promise.resolve({ data: [] }),
+      carregarSolicitacoesServo(acessos.admin),
     ])
+    // O administrador aprova as contas novas no bloco de cima; aqui ficam
+    // os pedidos de quem já tem conta (ou, para o líder, todos os da equipe dele)
+    setPedidosServir(acessos.admin ? ps.filter((x) => x.papel !== 'pendente') : ps)
     const lista = (pe.data as PedidoEquipe[]) ?? []
     const ids = [...new Set(lista.map((x) => x.autor_id).filter(Boolean))] as string[]
     const nomes: Record<string, string> = {}
@@ -35,7 +40,7 @@ export default function Solicitacoes() {
     setPendentes((p.data as Perfil[]) ?? [])
     setPedidos(lista)
     setAutores(nomes)
-  }, [acessos.admin])
+  }, [acessos.admin, acessos.secretaria])
 
   useEffect(() => {
     carregar()
@@ -59,8 +64,39 @@ export default function Solicitacoes() {
 
   return (
     <div className="eq-pagina eq-estreita">
-      <Cabecalho titulo="Solicitações" voltar="/equipe/admin" subtitulo="Novos servos aguardando aprovação e pedidos dos líderes." />
+      <Cabecalho
+        titulo="Solicitações"
+        voltar={acessos.admin ? '/equipe/admin' : '/equipe'}
+        subtitulo={acessos.admin ? 'Novos servos aguardando aprovação e pedidos dos líderes.' : 'Pessoas que se cadastraram e escolheram servir na sua equipe.'}
+      />
       {aviso && <p className="eq-ok">{aviso}</p>}
+
+      {(!acessos.admin || pedidosServir.length > 0) && (
+        <section className="eq-secao">
+          <div className="eq-secao-topo">
+            <h2>{acessos.admin ? 'Pedidos para servir em mais ministérios' : 'Querem servir na sua equipe'}</h2>
+            <span className="eq-contador">{pedidosServir.length}</span>
+          </div>
+          {pedidosServir.length === 0 ? (
+            <Vazio icone={Inbox}>Ninguém aguardando por enquanto. Quando alguém se cadastrar escolhendo o seu ministério, aparece aqui.</Vazio>
+          ) : (
+            <div className="eq-lista">
+              {pedidosServir.map((s) => (
+                <CartaoPedidoServir
+                  key={s.perfil_id}
+                  pedido={s}
+                  ministerios={ministerios}
+                  onFeito={(msg) => {
+                    setAviso(msg)
+                    avisarNotificacoesMudaram()
+                    carregar()
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {acessos.admin && (
         <section className="eq-secao">
@@ -134,6 +170,7 @@ export default function Solicitacoes() {
         </section>
       )}
 
+      {acessos.secretaria && (
       <section className="eq-secao">
         <div className="eq-secao-topo">
           <h2>Pedidos dos líderes</h2>
@@ -187,6 +224,89 @@ export default function Solicitacoes() {
           </details>
         )}
       </section>
+      )}
     </div>
+  )
+}
+
+/** Aprovar (ou dispensar) quem pediu para servir: só nos ministérios do líder */
+function CartaoPedidoServir(props: { pedido: SolicitacaoServo; ministerios: Ministerio[]; onFeito: (msg: string) => void }) {
+  const { pedido: s } = props
+  const [marcados, setMarcados] = useState<string[]>(s.ministerios)
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const nomeMin = (id: string) => props.ministerios.find((m) => m.id === id)
+  const nome = s.nome || s.email || 'Esta pessoa'
+
+  function alternar(id: string) {
+    setMarcados((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]))
+  }
+
+  async function aprovar() {
+    if (!marcados.length) return setErro('Marque pelo menos um ministério.')
+    setErro('')
+    setSalvando(true)
+    const { error } = await supabase.rpc('aprovar_servo', { p_perfil: s.perfil_id, p_ministerios: marcados })
+    setSalvando(false)
+    if (error) return setErro(traduzErro(error.message))
+    props.onFeito(`${nome} agora serve em: ${marcados.map((id) => nomeMin(id)?.nome).join(', ')}.`)
+  }
+
+  async function dispensar() {
+    if (!confirm(`Dispensar o pedido de ${nome}? A pessoa não entra ${s.ministerios.length > 1 ? 'nestes ministérios' : 'neste ministério'}.`)) return
+    setSalvando(true)
+    for (const m of s.ministerios) {
+      const { error } = await supabase.rpc('dispensar_solicitacao', { p_perfil: s.perfil_id, p_ministerio: m })
+      if (error) {
+        setSalvando(false)
+        return setErro(traduzErro(error.message))
+      }
+    }
+    setSalvando(false)
+    props.onFeito(`Pedido de ${nome} dispensado.`)
+  }
+
+  return (
+    <article className="eq-cartao eq-solicitacao">
+      <div className="eq-solicitacao-topo">
+        <Avatar nome={nome} foto={s.foto} tamanho="g" />
+        <div className="eq-linha-texto">
+          <strong>{s.nome || 'Sem nome'}</strong>
+          {s.email && (
+            <small>
+              <Mail size={14} aria-hidden="true" /> {s.email}
+            </small>
+          )}
+          {s.telefone && (
+            <small>
+              <Phone size={14} aria-hidden="true" /> {formatarTelefone(s.telefone.replace(/\D/g, ''))}
+            </small>
+          )}
+          <small className="eq-suave">
+            {s.papel === 'pendente' ? 'Conta nova' : 'Já serve na igreja'} · cadastrou-se {tempoAtras(s.criado_em)}
+          </small>
+        </div>
+      </div>
+      <div className="eq-solicitacao-mins">
+        <small>Aprovar em:</small>
+        <div className="eq-chips">
+          {s.ministerios.map((id) => (
+            <button key={id} type="button" className={`eq-chip${marcados.includes(id) ? ' ativo' : ''}`} aria-pressed={marcados.includes(id)} onClick={() => alternar(id)}>
+              <IconeMinisterio ministerio={nomeMin(id)} tamanho="p" /> {nomeMin(id)?.nome ?? 'Ministério removido'}
+              {marcados.includes(id) && <Check size={14} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      </div>
+      {erro && <p className="eq-erro">{erro}</p>}
+      <div className="eq-acoes-rapidas">
+        <button className="eq-btn eq-btn-principal" onClick={aprovar} disabled={salvando}>
+          <UserCheck size={18} aria-hidden="true" /> Aprovar como servo
+        </button>
+        <button className="eq-btn eq-btn-perigo" onClick={dispensar} disabled={salvando}>
+          <X size={18} aria-hidden="true" /> Dispensar
+        </button>
+      </div>
+    </article>
   )
 }

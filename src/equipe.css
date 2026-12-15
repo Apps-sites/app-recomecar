@@ -2426,3 +2426,12 @@ html[data-letra='enorme'] .eq-abas a span {
   justify-content: space-between;
   gap: 0.75rem;
 }
+
+/* Adicionar servo (líder) */
+.eq .eq-form-interno {
+  display: grid;
+  gap: 0.9rem;
+}
+.eq .eq-destaque {
+  box-shadow: 0 0 0 3px rgb(20 184 166 / 35%), var(--eq-sombra, 0 6px 20px rgb(11 79 74 / 8%));
+}

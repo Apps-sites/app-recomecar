@@ -11,7 +11,6 @@ import {
   Inbox,
   LayoutGrid,
   Megaphone,
-  MessageCircle,
   QrCode,
   ShieldCheck,
   UserPlus,
@@ -33,11 +32,13 @@ import {
   carregarIntegrantes,
   carregarLidos,
   carregarMinisterios,
+  carregarSolicitacoesServo,
   hojeISO,
   primeiroNome,
   saudacao,
   tempoAtras,
   type Contexto,
+  type SolicitacaoServo,
 } from '../../lib/equipe'
 import {
   supabase,
@@ -263,13 +264,15 @@ function PainelLider() {
   const acessos = useAcessos()
   const { dados, recarregar } = useDadosEquipe()
   const [vinculos, setVinculos] = useState<MembroMinisterio[]>([])
+  const [querServir, setQuerServir] = useState<SolicitacaoServo[]>([])
   useEffect(() => {
     supabase
       .from('ministerio_membros')
       .select('*')
       .in('ministerio_id', liderDe)
       .then(({ data }) => setVinculos((data as MembroMinisterio[]) ?? []))
-  }, [liderDe])
+    if (!acessos.admin) carregarSolicitacoesServo(false).then(setQuerServir)
+  }, [liderDe, acessos.admin])
   if (!dados) return <Carregando />
 
   const minhasEquipes = dados.ministerios.filter((m) => liderDe.includes(m.id))
@@ -295,10 +298,21 @@ function PainelLider() {
         <Link to="/equipe/comunicados?novo=1" className="eq-atalho">
           <Megaphone size={22} aria-hidden="true" /> Novo comunicado
         </Link>
-        <Link to={`/equipe/ministerios/${liderDe[0]}?pedido=1`} className="eq-atalho">
-          <MessageCircle size={22} aria-hidden="true" /> Pedir alteração
+        <Link to={liderDe.length === 1 ? `/equipe/ministerios/${liderDe[0]}?adicionar=1` : '/equipe/ministerios'} className="eq-atalho">
+          <UserPlus size={22} aria-hidden="true" /> Adicionar servo
         </Link>
       </div>
+      {querServir.length > 0 && (
+        <Link to="/equipe/solicitacoes" className="eq-alerta">
+          <Inbox size={22} aria-hidden="true" />
+          <span>
+            <strong>
+              {querServir.length} pessoa{querServir.length > 1 ? 's querem' : ' quer'} servir na sua equipe
+            </strong>
+            <small>{querServir.map((q) => q.nome || q.email).join(', ')} · toque para aprovar</small>
+          </span>
+        </Link>
+      )}
       <Avisos />
       <Secao titulo="Escalas da minha equipe" para="/equipe/escalas">
         {escalasEquipe.length === 0 ? (

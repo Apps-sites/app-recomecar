@@ -238,6 +238,32 @@ export function ouvirNotificacoes(f: () => void) {
   return () => window.removeEventListener(EVENTO_NOTIFICACOES, f)
 }
 
+// ---------------------------------------------------------------------
+// Pedidos para servir: contas que escolheram ministérios no cadastro.
+// Administrador vê todos; líder vê só os dos ministérios que lidera.
+// ---------------------------------------------------------------------
+export type SolicitacaoServo = {
+  perfil_id: string
+  nome: string
+  email: string | null
+  telefone: string | null
+  foto: string | null
+  papel: string
+  criado_em: string
+  ministerios: string[]
+}
+
+export async function carregarSolicitacoesServo(admin: boolean): Promise<SolicitacaoServo[]> {
+  if (admin) {
+    const { data } = await supabase.from('perfis').select('*').order('criado_em', { ascending: false })
+    return ((data as Perfil[]) ?? [])
+      .filter((p) => ['pendente', 'servo', 'acolhimento', 'membro'].includes(p.papel) && (p.ministerios_solicitados ?? []).length > 0)
+      .map((p) => ({ perfil_id: p.id, nome: p.nome ?? '', email: p.email, telefone: p.telefone ?? null, foto: p.foto ?? null, papel: p.papel, criado_em: p.criado_em, ministerios: p.ministerios_solicitados ?? [] }))
+  }
+  const { data } = await supabase.rpc('solicitacoes_do_lider')
+  return (data as SolicitacaoServo[]) ?? []
+}
+
 export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null, pessoaId: string | undefined): Promise<Notificacao[]> {
   const lista: Notificacao[] = []
   const ministerios = await carregarMinisterios()
@@ -294,6 +320,18 @@ export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null,
         texto: p.nome || p.email || '',
         para: '/equipe/solicitacoes',
         quando: p.criado_em,
+      })
+  }
+  // Líder: gente que pediu para servir nos ministérios dele
+  if (!ctx.acessos.admin && ctx.liderDe.length) {
+    for (const s of await carregarSolicitacoesServo(false))
+      lista.push({
+        id: `sol-${s.perfil_id}`,
+        tipo: 'solicitacao',
+        titulo: 'Quer servir na sua equipe',
+        texto: `${s.nome || s.email || ''} · ${s.ministerios.map(nomeMin).join(', ')}`,
+        para: '/equipe/solicitacoes',
+        quando: s.criado_em,
       })
   }
   if (ctx.acessos.secretaria) {

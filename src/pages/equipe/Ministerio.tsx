@@ -1,11 +1,11 @@
-import { CalendarPlus, ClipboardList, Megaphone, MessageCircle, Pencil, Plus, Search, Star, Trash2, UserPlus, Users } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarPlus, ClipboardList, Inbox, Megaphone, MessageCircle, Pencil, Plus, Search, Star, Trash2, UserPlus, Users } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CartaoComunicado, CartaoEscala, CartaoEvento } from '../../components/equipe/cartoes'
 import { Avatar, Cabecalho, Carregando, IconeMinisterio, Vazio } from '../../components/equipe/ui'
 import { useAcessos, useAuth } from '../../lib/auth'
 import { diaEMes, diasParaAniversario } from '../../lib/datas'
-import { avisarNotificacoesMudaram, carregarIntegrantes, carregarIntegrantesVisiveis, hojeISO, tempoAtras } from '../../lib/equipe'
+import { avisarNotificacoesMudaram, carregarIntegrantes, carregarIntegrantesVisiveis, carregarSolicitacoesServo, hojeISO, tempoAtras } from '../../lib/equipe'
 import {
   NOMES_PEDIDO,
   supabase,
@@ -22,7 +22,7 @@ import {
   type TipoPedido,
 } from '../../lib/supabase'
 import { formatarTelefone, linkWhatsapp, mensagemParaEquipe } from '../../lib/whatsapp'
-import { semAcento } from './Pessoas'
+import { mascaraTelefone } from './CadastroServo'
 
 type Aba = 'equipe' | 'escalas' | 'comunicados' | 'agenda'
 type Membro = { pessoa_id: string; nome: string; funcao: string | null; lider: boolean; foto: string | null; whatsapp?: string | null; nascimento?: string | null }
@@ -44,7 +44,7 @@ export default function Ministerio() {
   const [comunicados, setComunicados] = useState<Comunicado[]>([])
   const [eventos, setEventos] = useState<Evento[]>([])
   const [pedidos, setPedidos] = useState<PedidoEquipe[]>([])
-  const [todas, setTodas] = useState<Pessoa[]>([])
+  const [aguardando, setAguardando] = useState(0)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState('')
@@ -69,11 +69,13 @@ export default function Ministerio() {
       const mm = await supabase.from('ministerio_membros').select('*').eq('ministerio_id', id)
       const vs = (mm.data as MembroMinisterio[]) ?? []
       const ids = vs.map((v) => v.pessoa_id)
-      const [p, vis, pe] = await Promise.all([
+      const [p, vis, pe, sol] = await Promise.all([
         ids.length ? supabase.from('pessoas').select('*').in('id', ids) : Promise.resolve({ data: [] }),
         carregarIntegrantesVisiveis(),
         supabase.from('pedidos_equipe').select('*').eq('ministerio_id', id).order('criado_em', { ascending: false }),
+        carregarSolicitacoesServo(acessos.admin),
       ])
+      setAguardando(sol.filter((x) => x.ministerios.includes(id)).length)
       const pessoas = (p.data as Pessoa[]) ?? []
       setMembros(
         vs
@@ -86,16 +88,12 @@ export default function Ministerio() {
           .filter((x): x is Membro => !!x),
       )
       setPedidos((pe.data as PedidoEquipe[]) ?? [])
-      if (acessos.secretaria) {
-        const t = await supabase.from('pessoas').select('*').order('nome')
-        setTodas((t.data as Pessoa[]) ?? [])
-      }
     } else {
       const vis: IntegranteVisivel[] = await carregarIntegrantesVisiveis()
       setMembros(vis.filter((v) => v.ministerio_id === id))
     }
     setCarregando(false)
-  }, [id, podeVer, gerir, acessos.secretaria])
+  }, [id, podeVer, gerir, acessos.admin])
 
   useEffect(() => {
     carregar()
@@ -128,9 +126,11 @@ export default function Ministerio() {
   }
 
   async function tirar(m: Membro) {
-    if (!confirm(`Tirar ${m.nome} do ministério ${ministerio?.nome}?`)) return
+    if (!confirm(`Tirar ${m.nome} do ministério ${ministerio?.nome}? A pessoa sai das próximas escalas deste ministério.`)) return
+    setErro('')
     const { error } = await supabase.from('ministerio_membros').delete().eq('ministerio_id', id!).eq('pessoa_id', m.pessoa_id)
     if (error) return setErro(traduzErro(error.message))
+    setOk(`${m.nome} saiu do ministério.`)
     carregar()
   }
 
@@ -190,6 +190,9 @@ export default function Ministerio() {
           <Link to={`/equipe/comunicados?novo=1&ministerio=${ministerio.id}`} className="eq-atalho">
             <Megaphone size={20} aria-hidden="true" /> Comunicado
           </Link>
+          <button className="eq-atalho" onClick={() => setParams({ aba: 'equipe', adicionar: '1' }, { replace: true })}>
+            <UserPlus size={20} aria-hidden="true" /> Adicionar servo
+          </button>
           {lidero && !acessos.secretaria && (
             <button className="eq-atalho" onClick={() => setParams({ aba: 'equipe', pedido: '1' }, { replace: true })}>
               <MessageCircle size={20} aria-hidden="true" /> Pedir alteração
@@ -198,6 +201,17 @@ export default function Ministerio() {
         </div>
       )}
 
+      {gerir && aguardando > 0 && (
+        <Link to="/equipe/solicitacoes" className="eq-alerta">
+          <Inbox size={22} aria-hidden="true" />
+          <span>
+            <strong>
+              {aguardando} pessoa{aguardando > 1 ? 's querem' : ' quer'} servir aqui
+            </strong>
+            <small>Toque para aprovar ou dispensar</small>
+          </span>
+        </Link>
+      )}
       {erro && <p className="eq-erro">{erro}</p>}
       {ok && <p className="eq-ok">{ok}</p>}
 
@@ -264,6 +278,11 @@ export default function Ministerio() {
                           WhatsApp
                         </a>
                       )}
+                      {!acessos.secretaria && gerir && !m.lider && m.pessoa_id !== eu?.id && (
+                        <button className="eq-btn-icone perigo" onClick={() => tirar(m)} aria-label={`Tirar ${m.nome} do ministério`} title="Tirar do ministério">
+                          <Trash2 size={18} aria-hidden="true" />
+                        </button>
+                      )}
                       {acessos.secretaria && (
                         <>
                           <button className="eq-btn-icone" onClick={() => alternarLider(m)} aria-label={m.lider ? `Tirar liderança de ${m.nome}` : `Tornar ${m.nome} líder`} title={m.lider ? 'Tirar liderança' : 'Tornar líder'}>
@@ -280,7 +299,16 @@ export default function Ministerio() {
               })}
             </ul>
           )}
-          {acessos.secretaria && <AdicionarMembro ministerio={ministerio} todas={todas} jaNaEquipe={equipe.map((m) => m.pessoa_id)} onAdicionado={carregar} />}
+          {gerir && (
+            <AdicionarServo
+              ministerio={ministerio}
+              destacar={!!params.get('adicionar')}
+              onAdicionado={(msg) => {
+                setOk(msg)
+                carregar()
+              }}
+            />
+          )}
           {gerir && pedidos.length > 0 && (
             <section className="eq-secao">
               <div className="eq-secao-topo">
@@ -355,81 +383,177 @@ export default function Ministerio() {
   )
 }
 
-function AdicionarMembro(props: { ministerio: TMinisterio; todas: Pessoa[]; jaNaEquipe: string[]; onAdicionado: () => void }) {
+/** Líder (ou administração) inclui alguém já cadastrado ou cadastra um servo novo */
+function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onAdicionado: (msg: string) => void }) {
+  const [modo, setModo] = useState<'buscar' | 'novo'>('buscar')
   const [busca, setBusca] = useState('')
-  const [escolhida, setEscolhida] = useState<Pessoa | null>(null)
+  const [sugestoes, setSugestoes] = useState<{ pessoa_id: string; nome: string }[] | null>(null)
+  const [escolhida, setEscolhida] = useState<{ pessoa_id: string; nome: string } | null>(null)
   const [funcao, setFuncao] = useState('')
+  const [novo, setNovo] = useState({ nome: '', whatsapp: '', email: '' })
   const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const caixa = useRef<HTMLElement>(null)
 
-  const sugestoes = useMemo(() => {
-    const termo = semAcento(busca.trim())
-    if (termo.length < 2) return []
-    return props.todas.filter((p) => !props.jaNaEquipe.includes(p.id) && semAcento(p.nome).includes(termo)).slice(0, 6)
-  }, [busca, props.todas, props.jaNaEquipe])
+  useEffect(() => {
+    if (props.destacar) caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [props.destacar])
 
-  async function adicionar() {
-    if (!escolhida) return
-    setErro('')
-    const { error } = await supabase.from('ministerio_membros').insert({ ministerio_id: props.ministerio.id, pessoa_id: escolhida.id, funcao: funcao || null, lider: false })
-    if (error) return setErro(traduzErro(error.message))
+  // Busca no cadastro da igreja (no banco, só nomes; mínimo 3 letras)
+  useEffect(() => {
+    const termo = busca.trim()
+    if (termo.length < 3) return setSugestoes(null)
+    let vivo = true
+    const t = setTimeout(async () => {
+      const { data, error } = await supabase.rpc('buscar_pessoas_para_ministerio', { p_ministerio: props.ministerio.id, p_termo: termo })
+      if (!vivo) return
+      if (error) return setErro(traduzErro(error.message))
+      setSugestoes((data as { pessoa_id: string; nome: string }[]) ?? [])
+    }, 300)
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
+  }, [busca, props.ministerio.id])
+
+  function limpar() {
     setEscolhida(null)
     setBusca('')
     setFuncao('')
-    props.onAdicionado()
+    setNovo({ nome: '', whatsapp: '', email: '' })
+    setModo('buscar')
   }
 
+  async function incluir() {
+    if (!escolhida) return
+    setErro('')
+    setSalvando(true)
+    const { error } = await supabase.from('ministerio_membros').insert({ ministerio_id: props.ministerio.id, pessoa_id: escolhida.pessoa_id, funcao: funcao || null, lider: false })
+    setSalvando(false)
+    if (error) return setErro(traduzErro(error.message))
+    props.onAdicionado(`${escolhida.nome} agora faz parte de ${props.ministerio.nome}.`)
+    limpar()
+  }
+
+  async function cadastrar(e: React.FormEvent) {
+    e.preventDefault()
+    if (novo.nome.trim().length < 2) return setErro('Digite o nome do servo.')
+    const digitos = novo.whatsapp.replace(/\D/g, '')
+    if (digitos && digitos.length < 10) return setErro('Confira o WhatsApp com DDD.')
+    if (novo.email && !/^\S+@\S+\.\S+$/.test(novo.email.trim())) return setErro('Confira o e-mail.')
+    setErro('')
+    setSalvando(true)
+    const { error } = await supabase.rpc('cadastrar_servo', {
+      p_ministerio: props.ministerio.id,
+      p_nome: novo.nome.trim(),
+      p_whatsapp: digitos,
+      p_email: novo.email.trim(),
+      p_funcao: funcao,
+    })
+    setSalvando(false)
+    if (error) return setErro(traduzErro(error.message))
+    props.onAdicionado(`${novo.nome.trim()} foi cadastrado em ${props.ministerio.nome}.`)
+    limpar()
+  }
+
+  const seletorFuncao = (
+    <label className="eq-campo">
+      <span>Função</span>
+      <select value={funcao} onChange={(e) => setFuncao(e.target.value)}>
+        <option value="">— opcional —</option>
+        {props.ministerio.funcoes.map((f) => (
+          <option key={f} value={f}>
+            {f}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
   return (
-    <section className="eq-cartao eq-form">
+    <section ref={caixa} className={`eq-cartao eq-form${props.destacar ? ' eq-destaque' : ''}`} id="adicionar-servo">
       <h2>
-        <UserPlus size={18} aria-hidden="true" /> Adicionar pessoa ao ministério
+        <UserPlus size={18} aria-hidden="true" /> Adicionar servo
       </h2>
+      <div className="eq-segmentos" role="group" aria-label="Como adicionar">
+        <button type="button" aria-pressed={modo === 'buscar'} className={modo === 'buscar' ? 'ativo' : ''} onClick={() => setModo('buscar')}>
+          Já tem cadastro
+        </button>
+        <button type="button" aria-pressed={modo === 'novo'} className={modo === 'novo' ? 'ativo' : ''} onClick={() => setModo('novo')}>
+          Cadastrar novo
+        </button>
+      </div>
       {erro && <p className="eq-erro">{erro}</p>}
-      {!escolhida ? (
-        <>
-          <label className="eq-busca">
-            <Search size={18} aria-hidden="true" />
-            <input type="search" placeholder="Digite o nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar pessoa" />
-          </label>
-          {sugestoes.length > 0 && (
-            <ul className="eq-sugestoes">
-              {sugestoes.map((p) => (
-                <li key={p.id}>
-                  <button onClick={() => setEscolhida(p)}>
-                    <Avatar nome={p.nome} tamanho="p" /> {p.nome}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {busca.trim().length >= 2 && sugestoes.length === 0 && (
-            <p className="eq-suave">
-              Ninguém encontrado. <Link to="/equipe/pessoas/nova">Cadastrar pessoa nova</Link>
+
+      {modo === 'buscar' &&
+        (!escolhida ? (
+          <>
+            <label className="eq-busca">
+              <Search size={18} aria-hidden="true" />
+              <input type="search" placeholder="Digite pelo menos 3 letras do nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar pessoa" />
+            </label>
+            {sugestoes && sugestoes.length > 0 && (
+              <ul className="eq-sugestoes">
+                {sugestoes.map((p) => (
+                  <li key={p.pessoa_id}>
+                    <button type="button" onClick={() => setEscolhida(p)}>
+                      <Avatar nome={p.nome} tamanho="p" /> {p.nome}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sugestoes && sugestoes.length === 0 && (
+              <p className="eq-suave">
+                Ninguém encontrado com esse nome.{' '}
+                <button
+                  type="button"
+                  className="eq-link"
+                  onClick={() => {
+                    setNovo((n) => ({ ...n, nome: busca.trim() }))
+                    setModo('novo')
+                  }}
+                >
+                  Cadastrar como servo novo
+                </button>
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p>
+              <strong>{escolhida.nome}</strong>{' '}
+              <button type="button" className="eq-link" onClick={() => setEscolhida(null)}>
+                trocar
+              </button>
             </p>
-          )}
-        </>
-      ) : (
-        <>
-          <p>
-            <strong>{escolhida.nome}</strong>{' '}
-            <button className="eq-link" onClick={() => setEscolhida(null)}>
-              trocar
+            {seletorFuncao}
+            <button className="eq-btn eq-btn-principal eq-btn-largo" onClick={incluir} disabled={salvando}>
+              {salvando ? 'Incluindo…' : `Incluir em ${props.ministerio.nome}`}
             </button>
-          </p>
+          </>
+        ))}
+
+      {modo === 'novo' && (
+        <form onSubmit={cadastrar} className="eq-form-interno">
+          <p className="eq-suave">Para quem ainda não está no cadastro da igreja. Depois, se a pessoa criar a conta com o mesmo e-mail, ela já entra ligada a este cadastro.</p>
           <label className="eq-campo">
-            <span>Função</span>
-            <select value={funcao} onChange={(e) => setFuncao(e.target.value)}>
-              <option value="">— opcional —</option>
-              {props.ministerio.funcoes.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
+            <span>Nome completo</span>
+            <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} autoComplete="off" maxLength={120} required />
           </label>
-          <button className="eq-btn eq-btn-principal eq-btn-largo" onClick={adicionar}>
-            Adicionar ao ministério
+          <label className="eq-campo">
+            <span>WhatsApp</span>
+            <input inputMode="tel" placeholder="(31) 90000-0000" value={novo.whatsapp} onChange={(e) => setNovo({ ...novo, whatsapp: mascaraTelefone(e.target.value) })} />
+          </label>
+          <label className="eq-campo">
+            <span>E-mail (opcional)</span>
+            <input type="email" value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} autoComplete="off" />
+          </label>
+          {seletorFuncao}
+          <button className="eq-btn eq-btn-principal eq-btn-largo" disabled={salvando}>
+            {salvando ? 'Cadastrando…' : 'Cadastrar servo'}
           </button>
-        </>
+        </form>
       )}
     </section>
   )
@@ -437,7 +561,7 @@ function AdicionarMembro(props: { ministerio: TMinisterio; todas: Pessoa[]; jaNa
 
 function FormPedido(props: { ministerio: TMinisterio; equipe: Membro[]; onEnviado: () => void }) {
   const { perfil } = useAuth()
-  const [tipo, setTipo] = useState<TipoPedido>('incluir')
+  const [tipo, setTipo] = useState<TipoPedido>('outro')
   const [pessoaId, setPessoaId] = useState('')
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
@@ -465,7 +589,7 @@ function FormPedido(props: { ministerio: TMinisterio; equipe: Membro[]; onEnviad
       <h2>
         <MessageCircle size={18} aria-hidden="true" /> Pedir alteração ao administrador
       </h2>
-      <p className="eq-suave">Inclusões, saídas e mudanças de função passam pela administração.</p>
+      <p className="eq-suave">Você já pode incluir, cadastrar e tirar servos e mudar funções aqui mesmo. Use o pedido para o que só a administração faz, como dar liderança.</p>
       {erro && <p className="eq-erro">{erro}</p>}
       <label className="eq-campo">
         <span>O que você precisa?</span>

@@ -497,10 +497,10 @@ function nomeDemo(banco: Banco, perfilId: string): string {
 
 // Mesmo comportamento do registro de alterações do banco real
 const AUDITADAS: Tabela[] = ['ministerios', 'ministerio_membros', 'escalas', 'comunicados', 'eventos', 'convites', 'pedidos_equipe']
-function auditarDemo(banco: Banco, tabela: Tabela, acao: string, antes: Linha | null, depois: Linha | null) {
+function auditarDemo(banco: Banco, tabela: Tabela, acao: string, antes: Linha | null, depois: Linha | null, forcar = false) {
   const apagar = acao === 'delete' && ['pessoas', 'familias', 'visitantes', 'perfis'].includes(tabela)
   const papel = tabela === 'perfis' && acao === 'update' && antes?.papel !== depois?.papel
-  if (!AUDITADAS.includes(tabela) && !apagar && !papel) return
+  if (!forcar && !AUDITADAS.includes(tabela) && !apagar && !papel) return
   const tirarFoto = (l: Linha | null) => {
     if (!l) return undefined
     const { foto: _foto, ...resto } = l
@@ -711,6 +711,93 @@ function executarRpc(nome: string, args: Linha): Resultado {
         return { ministerio_id: m.ministerio_id, pessoa_id: m.pessoa_id, nome: p?.nome ?? '', whatsapp: p?.whatsapp ?? null }
       })
     return { data: lideres, error: null }
+  }
+  // ---- Líder cadastra e aprova servos (0005) ----
+  const minhaPessoa = banco.pessoas.find((x) => x.perfil_id === eu)
+  const ehAdmin = euPerfil?.papel === 'admin'
+  const lidero = (m: unknown) => banco.ministerio_membros.some((v) => v.pessoa_id === minhaPessoa?.id && v.ministerio_id === m && v.lider)
+  const podeGerir = (m: unknown) => ['admin', 'secretaria'].includes(String(euPerfil?.papel)) || lidero(m)
+  const negar = { data: null, error: { message: 'Você não organiza este ministério.' } }
+  const agora = () => new Date().toISOString()
+  if (nome === 'buscar_pessoas_para_ministerio') {
+    if (!podeGerir(args.p_ministerio)) return negar
+    const termo = String(args.p_termo ?? '').trim()
+    if (termo.length < 3) return { data: [], error: null }
+    const tira = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const lista = banco.pessoas
+      .filter((p) => p.situacao !== 'visitante' && tira(String(p.nome)).includes(tira(termo)))
+      .filter((p) => !banco.ministerio_membros.some((v) => v.ministerio_id === args.p_ministerio && v.pessoa_id === p.id))
+      .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
+      .slice(0, 8)
+      .map((p) => ({ pessoa_id: p.id, nome: p.nome }))
+    return { data: lista, error: null }
+  }
+  if (nome === 'cadastrar_servo') {
+    if (!podeGerir(args.p_ministerio)) return negar
+    const nomeNovo = String(args.p_nome ?? '').trim()
+    if (nomeNovo.length < 2) return { data: null, error: { message: 'Digite o nome do servo.' } }
+    const email = String(args.p_email ?? '').trim().toLowerCase() || null
+    let p = email ? banco.pessoas.find((x) => x.email === email) : undefined
+    if (!p) {
+      p = { id: novoId(), nome: nomeNovo.slice(0, 120), email, whatsapp: String(args.p_whatsapp ?? '').replace(/\D/g, '') || null, perfil_id: null, situacao: 'membro', nascimento: null, bairro: null, membro_desde: null, familia_id: null, parentesco: null, visitante_id: null, criado_em: agora() }
+      banco.pessoas.push(p)
+      auditarDemo(banco, 'pessoas', 'insert', null, { id: p.id, nome: p.nome, ministerio_id: args.p_ministerio }, true)
+    }
+    const pid = p.id
+    if (!banco.ministerio_membros.some((v) => v.ministerio_id === args.p_ministerio && v.pessoa_id === pid)) {
+      const v = { ministerio_id: args.p_ministerio, pessoa_id: pid, funcao: String(args.p_funcao ?? '').trim() || null, lider: false, desde: agora() }
+      banco.ministerio_membros.push(v)
+      auditarDemo(banco, 'ministerio_membros', 'insert', null, v)
+    }
+    gravarBanco(banco)
+    return { data: pid, error: null }
+  }
+  if (nome === 'solicitacoes_do_lider') {
+    const lista = banco.perfis
+      .filter((pf) => ['pendente', 'servo', 'acolhimento', 'membro'].includes(String(pf.papel)))
+      .map((pf) => ({ perfil_id: pf.id, nome: pf.nome, email: pf.email, telefone: pf.telefone ?? null, foto: pf.foto ?? null, papel: pf.papel, criado_em: pf.criado_em, ministerios: ((pf.ministerios_solicitados as string[]) ?? []).filter(lidero) }))
+      .filter((x) => x.ministerios.length > 0)
+      .sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))
+    return { data: lista, error: null }
+  }
+  if (nome === 'aprovar_servo') {
+    const alvo = banco.perfis.find((x) => x.id === args.p_perfil)
+    const mins = (args.p_ministerios as string[] | null) ?? []
+    if (!alvo) return { data: null, error: { message: 'Conta não encontrada.' } }
+    if (!mins.length) return { data: null, error: { message: 'Escolha pelo menos um ministério.' } }
+    if (!['pendente', 'servo', 'acolhimento', 'membro'].includes(String(alvo.papel))) return { data: null, error: { message: 'Esta conta não pode ser aprovada por aqui.' } }
+    for (const m of mins) {
+      if (!ehAdmin && !lidero(m)) return negar
+      if (!ehAdmin && !((alvo.ministerios_solicitados as string[]) ?? []).includes(m)) return { data: null, error: { message: 'Esta pessoa não pediu para servir neste ministério.' } }
+    }
+    const antes = { ...alvo }
+    if (alvo.papel === 'pendente' || alvo.papel === 'membro') {
+      alvo.papel = 'servo'
+      auditarDemo(banco, 'perfis', 'update', antes, alvo)
+    }
+    let p = banco.pessoas.find((x) => x.perfil_id === alvo.id) ?? banco.pessoas.find((x) => !x.perfil_id && x.email && x.email === alvo.email)
+    if (!p) {
+      p = { id: novoId(), nome: alvo.nome || String(alvo.email).split('@')[0], email: alvo.email, whatsapp: String(alvo.telefone ?? '').replace(/\D/g, '') || null, perfil_id: alvo.id, situacao: 'membro', nascimento: null, bairro: null, membro_desde: null, familia_id: null, parentesco: null, visitante_id: null, criado_em: agora() }
+      banco.pessoas.push(p)
+    }
+    p.perfil_id = alvo.id
+    const pid = p.id
+    for (const m of mins)
+      if (!banco.ministerio_membros.some((v) => v.ministerio_id === m && v.pessoa_id === pid)) {
+        const v = { ministerio_id: m, pessoa_id: pid, funcao: null, lider: false, desde: agora() }
+        banco.ministerio_membros.push(v)
+        auditarDemo(banco, 'ministerio_membros', 'insert', null, v)
+      }
+    alvo.ministerios_solicitados = ((alvo.ministerios_solicitados as string[]) ?? []).filter((m) => !mins.includes(m))
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'dispensar_solicitacao') {
+    if (!podeGerir(args.p_ministerio)) return negar
+    const alvo = banco.perfis.find((x) => x.id === args.p_perfil)
+    if (alvo) alvo.ministerios_solicitados = ((alvo.ministerios_solicitados as string[]) ?? []).filter((m) => m !== args.p_ministerio)
+    gravarBanco(banco)
+    return { data: null, error: null }
   }
   return { data: null, error: { message: `Função ${nome} não existe na demonstração.` } }
 }
