@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
-import { supabase } from './supabase'
+import { aguardaEquipe, supabase, type Perfil } from './supabase'
 
 const EVENTO_PEDIDOS = 'recomecar:pedidos-mudaram'
 
@@ -29,10 +29,9 @@ export function usePedidosDeAcesso(): number {
     let ativo = true
     supabase
       .from('perfis')
-      .select('id')
-      .eq('papel', 'pendente')
+      .select('*')
       .then(({ data }) => {
-        if (ativo) setQuantos(Array.isArray(data) ? data.length : 0)
+        if (ativo) setQuantos(((data as Perfil[] | null) ?? []).filter(aguardaEquipe).length)
       })
     return () => {
       ativo = false

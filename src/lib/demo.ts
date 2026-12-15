@@ -12,7 +12,7 @@ type Tabela =
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v4'
+const CHAVE_BANCO = 'recomecar-demo-banco-v5'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -49,8 +49,8 @@ function dadosIniciais(): Banco {
     { id: 'demo-ricardo', nome: 'Ricardo Alves', email: 'ricardo@exemplo.com', papel: 'membro', criado_em: atras(25) },
     { id: 'demo-lourdes', nome: 'Lourdes Mendes', email: 'lourdes@exemplo.com', papel: 'membro', criado_em: atras(20) },
     { id: 'demo-mateus', nome: 'Mateus Pereira', email: 'mateus@exemplo.com', papel: 'servo', telefone: '(31) 90000-0034', criado_em: atras(15) },
-    { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'pendente', telefone: '(31) 90000-0091', ministerios_solicitados: ['min-7', 'min-1'], criado_em: atras(1) },
-    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'pendente', telefone: '(31) 90000-0092', ministerios_solicitados: ['min-5', 'min-8', 'min-9'], criado_em: atras(0, 3) },
+    { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'membro', telefone: '(31) 90000-0091', ministerios_solicitados: ['min-7', 'min-1'], criado_em: atras(1) },
+    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'membro', telefone: '(31) 90000-0092', ministerios_solicitados: ['min-5', 'min-8', 'min-9'], criado_em: atras(0, 3) },
   ].map((p) => ({ foto: null, telefone: null, ministerios_solicitados: [], ...p }))
   const v = (dados: Linha): Linha => ({
     id: novoId(),
@@ -577,14 +577,14 @@ export function criarClienteDemo(): SupabaseClient {
     signInWithPassword: async () => entrar(),
     signUp: async (dados: { email: string; options?: { data?: Linha } }) => {
       const meta = dados.options?.data ?? {}
-      // Cadastro de servo: cria a conta pendente e pede a confirmação do e-mail (não entra)
+      // Cadastro de servo: cria a conta de membro com o pedido para servir e pede a confirmação do e-mail (não entra)
       if (Array.isArray(meta.ministerios)) {
         const banco = lerBanco()
         const email = String(dados.email).toLowerCase()
         if (banco.perfis.some((p) => p.email === email)) return { data: { user: null, session: null }, error: { message: 'User already registered' } }
         const id = novoId()
         const validos = (meta.ministerios as unknown[]).map(String).filter((m) => banco.ministerios.some((x) => x.id === m))
-        banco.perfis.push({ id, nome: String(meta.nome ?? ''), email, papel: 'pendente', telefone: meta.telefone ?? null, foto: null, ministerios_solicitados: validos, criado_em: new Date().toISOString() })
+        banco.perfis.push({ id, nome: String(meta.nome ?? ''), email, papel: 'membro', telefone: meta.telefone ?? null, foto: null, ministerios_solicitados: validos, criado_em: new Date().toISOString() })
         gravarBanco(banco)
         return { data: { user: { id, email }, session: null }, error: null }
       }
@@ -789,6 +789,15 @@ function executarRpc(nome: string, args: Linha): Resultado {
         auditarDemo(banco, 'ministerio_membros', 'insert', null, v)
       }
     alvo.ministerios_solicitados = ((alvo.ministerios_solicitados as string[]) ?? []).filter((m) => !mins.includes(m))
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'pedir_para_servir') {
+    if (!euPerfil || !['membro', 'servo', 'acolhimento'].includes(String(euPerfil.papel))) return { data: null, error: { message: 'Esta conta não pode fazer este pedido.' } }
+    const ja = banco.ministerio_membros.filter((v) => v.pessoa_id === minhaPessoa?.id).map((v) => v.ministerio_id)
+    const novos = ((args.p_ministerios as string[] | null) ?? []).filter((m) => banco.ministerios.some((x) => x.id === m) && !ja.includes(m))
+    if (!novos.length) return { data: null, error: { message: 'Escolha pelo menos um ministério em que você ainda não serve.' } }
+    euPerfil.ministerios_solicitados = [...new Set([...((euPerfil.ministerios_solicitados as string[]) ?? []), ...novos])]
     gravarBanco(banco)
     return { data: null, error: null }
   }

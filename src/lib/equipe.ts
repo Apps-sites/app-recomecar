@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import type { Acessos } from './auth'
 import type { Comunicado, Escala, Evento, Integrante, IntegranteVisivel, Ministerio, Perfil, PedidoEquipe } from './supabase'
-import { supabase } from './supabase'
+import { aguardaEquipe, supabase } from './supabase'
 
 // ---------------------------------------------------------------------
 // Ícones dos ministérios: guardamos o emoji (a área do membro continua
@@ -377,12 +377,12 @@ export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null,
 
   // Administrador: contas aguardando aprovação e pedidos dos líderes
   if (ctx.acessos.admin) {
-    const { data } = await supabase.from('perfis').select('*').eq('papel', 'pendente')
-    for (const p of (data as Perfil[]) ?? [])
+    const { data } = await supabase.from('perfis').select('*')
+    for (const p of ((data as Perfil[]) ?? []).filter(aguardaEquipe))
       lista.push({
         id: `sol-${p.id}`,
         tipo: 'solicitacao',
-        titulo: 'Nova solicitação de acesso',
+        titulo: 'Quer servir na equipe',
         texto: p.nome || p.email || '',
         para: '/equipe/solicitacoes',
         quando: p.criado_em,

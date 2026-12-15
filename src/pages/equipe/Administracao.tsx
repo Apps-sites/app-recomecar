@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cabecalho, Modulo } from '../../components/equipe/ui'
 import { useAcessos } from '../../lib/auth'
-import { supabase, type PedidoEquipe, type Perfil, type Visitante } from '../../lib/supabase'
+import { aguardaEquipe, supabase, type PedidoEquipe, type Perfil, type Visitante } from '../../lib/supabase'
 import { precisaContato } from '../Painel'
 import { ModulosAdmin } from './InicioEquipe'
 
@@ -14,11 +14,11 @@ export default function Administracao() {
 
   useEffect(() => {
     Promise.all([
-      acessos.admin ? supabase.from('perfis').select('*').eq('papel', 'pendente') : Promise.resolve({ data: [] }),
+      acessos.admin ? supabase.from('perfis').select('*') : Promise.resolve({ data: [] }),
       supabase.from('pedidos_equipe').select('*').eq('status', 'aberto'),
       supabase.from('visitantes').select('*').limit(2000),
     ]).then(([p, pe, v]) => {
-      setSolicitacoes(((p.data as Perfil[]) ?? []).length + ((pe.data as PedidoEquipe[]) ?? []).length)
+      setSolicitacoes(((p.data as Perfil[]) ?? []).filter(aguardaEquipe).length + ((pe.data as PedidoEquipe[]) ?? []).length)
       setVisitantes(((v.data as Visitante[]) ?? []).filter(precisaContato).length)
     })
   }, [acessos.admin])

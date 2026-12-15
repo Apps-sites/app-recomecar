@@ -11,6 +11,12 @@ export const supabase = MODO_DEMO
 
 export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'servo' | 'membro' | 'pendente' | 'recusado'
 
+/** Pediu para servir e ainda não tem acesso à área da equipe (já usa a área do membro) */
+export function aguardaEquipe(p: Pick<Perfil, 'papel' | 'ministerios_solicitados'> | null | undefined): boolean {
+  if (!p) return false
+  return p.papel === 'pendente' || (p.papel === 'membro' && (p.ministerios_solicitados ?? []).length > 0)
+}
+
 export type Perfil = {
   id: string
   nome: string

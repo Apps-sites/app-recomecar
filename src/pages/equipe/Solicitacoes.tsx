@@ -6,13 +6,15 @@ import EditorAcesso from '../../components/equipe/EditorAcesso'
 import { Avatar, Cabecalho, Carregando, IconeMinisterio, Vazio } from '../../components/equipe/ui'
 import { useAcessos } from '../../lib/auth'
 import { avisarNotificacoesMudaram, carregarMinisterios, carregarSolicitacoesServo, tempoAtras, type SolicitacaoServo } from '../../lib/equipe'
-import { NOMES_PEDIDO, supabase, traduzErro, type Ministerio, type PedidoEquipe, type Perfil, type Pessoa } from '../../lib/supabase'
+import { aguardaEquipe, NOMES_PEDIDO, supabase, traduzErro, type MembroMinisterio, type Ministerio, type Papel, type PedidoEquipe, type Perfil, type Pessoa } from '../../lib/supabase'
 import { formatarTelefone } from '../../lib/whatsapp'
 
 export default function Solicitacoes() {
   const acessos = useAcessos()
   const [pendentes, setPendentes] = useState<Perfil[] | null>(null)
   const [pedidosServir, setPedidosServir] = useState<SolicitacaoServo[]>([])
+  // Ministérios em que a pessoa já serve (para a aprovação não tirar ninguém de onde já está)
+  const [vinculos, setVinculos] = useState<Record<string, MembroMinisterio[]>>({})
   const [pedidos, setPedidos] = useState<PedidoEquipe[]>([])
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [autores, setAutores] = useState<Record<string, string>>({})
@@ -22,13 +24,13 @@ export default function Solicitacoes() {
   const carregar = useCallback(async () => {
     const [m, p, pe, ps] = await Promise.all([
       carregarMinisterios(),
-      acessos.admin ? supabase.from('perfis').select('*').eq('papel', 'pendente').order('criado_em', { ascending: false }) : Promise.resolve({ data: [] }),
+      acessos.admin ? supabase.from('perfis').select('*').order('criado_em', { ascending: false }) : Promise.resolve({ data: [] }),
       acessos.secretaria ? supabase.from('pedidos_equipe').select('*').order('criado_em', { ascending: false }) : Promise.resolve({ data: [] }),
       carregarSolicitacoesServo(acessos.admin),
     ])
     // O administrador aprova as contas novas no bloco de cima; aqui ficam
     // os pedidos de quem já tem conta (ou, para o líder, todos os da equipe dele)
-    setPedidosServir(acessos.admin ? ps.filter((x) => x.papel !== 'pendente') : ps)
+    setPedidosServir(acessos.admin ? ps.filter((x) => !aguardaEquipe({ papel: x.papel as Papel, ministerios_solicitados: x.ministerios })) : ps)
     const lista = (pe.data as PedidoEquipe[]) ?? []
     const ids = [...new Set(lista.map((x) => x.autor_id).filter(Boolean))] as string[]
     const nomes: Record<string, string> = {}
@@ -37,7 +39,21 @@ export default function Solicitacoes() {
       for (const x of (r.data as Pessoa[]) ?? []) if (x.perfil_id) nomes[x.perfil_id] = x.nome
     }
     setMinisterios(m)
-    setPendentes((p.data as Perfil[]) ?? [])
+    const aguardando = ((p.data as Perfil[]) ?? []).filter(aguardaEquipe)
+    setPendentes(aguardando)
+    const mapa: Record<string, MembroMinisterio[]> = {}
+    if (aguardando.length) {
+      const pe = await supabase.from('pessoas').select('*').in('perfil_id', aguardando.map((x) => x.id))
+      const pessoas = (pe.data as Pessoa[]) ?? []
+      if (pessoas.length) {
+        const mm = await supabase.from('ministerio_membros').select('*').in('pessoa_id', pessoas.map((x) => x.id))
+        for (const v of (mm.data as MembroMinisterio[]) ?? []) {
+          const dono = pessoas.find((x) => x.id === v.pessoa_id)?.perfil_id
+          if (dono) (mapa[dono] ??= []).push(v)
+        }
+      }
+    }
+    setVinculos(mapa)
     setPedidos(lista)
     setAutores(nomes)
   }, [acessos.admin, acessos.secretaria])
@@ -101,11 +117,11 @@ export default function Solicitacoes() {
       {acessos.admin && (
         <section className="eq-secao">
           <div className="eq-secao-topo">
-            <h2>Solicitações de acesso</h2>
+            <h2>Pedidos para a área da equipe</h2>
             <span className="eq-contador">{pendentes.length}</span>
           </div>
           {pendentes.length === 0 ? (
-            <Vazio icone={Inbox}>Nenhuma conta aguardando aprovação.</Vazio>
+            <Vazio icone={Inbox}>Ninguém aguardando acesso à área da equipe.</Vazio>
           ) : (
             <div className="eq-lista">
               {pendentes.map((p) => (
@@ -147,8 +163,9 @@ export default function Solicitacoes() {
                       perfilId={p.id}
                       papelAtual={p.papel}
                       ministerios={ministerios}
-                      marcados={(p.ministerios_solicitados ?? []).filter((id) => ministerios.some((m) => m.id === id))}
-                      lideres={[]}
+                      marcados={[...new Set([...(vinculos[p.id] ?? []).map((v) => v.ministerio_id), ...(p.ministerios_solicitados ?? [])])].filter((id) => ministerios.some((m) => m.id === id))}
+                      lideres={(vinculos[p.id] ?? []).filter((v) => v.lider).map((v) => v.ministerio_id)}
+                      solicitados={p.ministerios_solicitados ?? []}
                       onCancelar={() => setAberto(null)}
                       onSalvo={(msg) => {
                         setAberto(null)
@@ -283,7 +300,7 @@ function CartaoPedidoServir(props: { pedido: SolicitacaoServo; ministerios: Mini
             </small>
           )}
           <small className="eq-suave">
-            {s.papel === 'pendente' ? 'Conta nova' : 'Já serve na igreja'} · cadastrou-se {tempoAtras(s.criado_em)}
+            {s.papel === 'pendente' || s.papel === 'membro' ? 'Membro' : 'Já serve na equipe'} · cadastrou-se {tempoAtras(s.criado_em)}
           </small>
         </div>
       </div>

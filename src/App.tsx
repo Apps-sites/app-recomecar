@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthProvider, ehAutorizado, useAcessos, useAuth, type Acessos } from './lib/auth'
+import { aguardaEquipe } from './lib/supabase'
 import CartaoVisitante from './pages/CartaoVisitante'
 import DetalheVisitante from './pages/DetalheVisitante'
 import Entrar from './pages/Entrar'
@@ -99,7 +100,7 @@ function SoEquipe({ children }: { children: ReactNode }) {
   if (recuperandoSenha) return <Navigate to="/nova-senha" replace />
   if (!perfil) return <Carregando />
   if (!ehAutorizado(perfil)) return <AguardandoEquipe />
-  if (!acessos.equipe) return <SemAcessoEquipe />
+  if (!acessos.equipe) return aguardaEquipe(perfil) ? <AguardandoEquipe /> : <SemAcessoEquipe />
   return <>{children}</>
 }
 

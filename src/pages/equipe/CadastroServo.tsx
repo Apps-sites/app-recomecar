@@ -69,7 +69,7 @@ export default function CadastroServo() {
       email: emailLimpo,
       password: senha,
       options: {
-        // Somente dados pessoais: o papel é definido pelo banco (pendente)
+        // Somente dados pessoais: o banco cria a conta como membro e guarda o pedido para servir
         data: { nome: nome.trim(), telefone, ministerios: escolhidos, consentimento: CONSENTIMENTO_VERSAO },
         emailRedirectTo: window.location.origin + window.location.pathname,
       },
@@ -95,7 +95,8 @@ export default function CadastroServo() {
               <Check size={16} aria-hidden="true" /> Cadastro feito
             </li>
             <li>Confirme o seu e-mail pelo link que enviamos para {email.trim()}</li>
-            <li>O administrador analisa e aprova o seu acesso</li>
+            <li>Pronto: a área do membro já fica liberada</li>
+            <li>O líder do ministério ou o administrador aprova o seu acesso à área da equipe</li>
           </ol>
           <p className="eq-suave">Depois da aprovação, entre com seu e-mail e senha para ver suas escalas e comunicados.</p>
           <Link to="/equipe/entrar" className="eq-btn eq-btn-principal eq-btn-largo">
@@ -112,7 +113,7 @@ export default function CadastroServo() {
           <UserPlus size={22} />
         </span>
         <h2>Cadastro de servo</h2>
-        <p className="eq-suave">Preencha seus dados. Depois, o administrador aprova o seu acesso.</p>
+        <p className="eq-suave">Preencha seus dados. A área do membro libera na hora; a área da equipe, depois da aprovação do líder ou do administrador.</p>
 
         <div className="eq-foto-cadastro">
           <Avatar nome={nome || '?'} foto={foto} tamanho="g" />

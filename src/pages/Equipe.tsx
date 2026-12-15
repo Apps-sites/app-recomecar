@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Cabecalho } from '../components/equipe/ui'
 import { useAuth } from '../lib/auth'
 import { avisarPedidosMudaram } from '../lib/pedidos'
-import { NOMES_PAPEL, supabase, traduzErro, type Papel, type Perfil } from '../lib/supabase'
+import { aguardaEquipe, NOMES_PAPEL, supabase, traduzErro, type Papel, type Perfil } from '../lib/supabase'
 
 type PapelEquipe = 'servo' | 'membro' | 'acolhimento' | 'secretaria' | 'admin'
 type Convite = { email: string; papel: PapelEquipe; criado_em: string }
@@ -72,7 +72,7 @@ export default function Equipe() {
     carregar()
   }
 
-  const pendentes = perfis.filter((p) => p.papel === 'pendente')
+  const pendentes = perfis.filter(aguardaEquipe)
   const ordemPapel: Record<string, number> = { admin: 0, secretaria: 1, acolhimento: 2, servo: 3, membro: 4 }
   const equipe = perfis
     .filter((p) => p.papel in ordemPapel)
@@ -92,7 +92,7 @@ export default function Equipe() {
       <Link to="/equipe/solicitacoes" className={pendentes.length ? 'eq-alerta' : 'eq-alerta calmo'}>
         <Inbox size={22} aria-hidden="true" />
         <span>
-          <strong>{pendentes.length ? `${pendentes.length} solicitaç${pendentes.length > 1 ? 'ões' : 'ão'} de acesso` : 'Nenhuma solicitação pendente'}</strong>
+          <strong>{pendentes.length ? `${pendentes.length} ${pendentes.length > 1 ? 'pedidos' : 'pedido'} para a área da equipe` : 'Nenhum pedido para a área da equipe'}</strong>
           <small>Aprovar contas, escolher ministérios e líderes em Solicitações</small>
         </span>
       </Link>
@@ -164,8 +164,8 @@ export default function Equipe() {
                   <strong>{p.nome || 'Sem nome'}</strong>
                   <span className="suave">{p.email}</span>
                 </div>
-                <button className="botao secundario" onClick={() => mudarPapel(p, 'pendente')}>
-                  Rever pedido
+                <button className="botao secundario" onClick={() => mudarPapel(p, 'membro')}>
+                  Devolver acesso de membro
                 </button>
               </li>
             ))}

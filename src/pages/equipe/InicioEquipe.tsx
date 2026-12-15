@@ -45,6 +45,7 @@ import {
   type SolicitacaoServo,
 } from '../../lib/equipe'
 import {
+  aguardaEquipe,
   supabase,
   type Comunicado,
   type Escala,
@@ -399,7 +400,7 @@ export function PainelAdmin() {
     let vivo = true
     ;(async () => {
       const [perfis, pessoas, membros, visitantes, pedidos, comunicados, lidos, auditoria] = await Promise.all([
-        acessos.admin ? supabase.from('perfis').select('*').eq('papel', 'pendente') : Promise.resolve({ data: [] }),
+        acessos.admin ? supabase.from('perfis').select('*') : Promise.resolve({ data: [] }),
         supabase.from('pessoas').select('*'),
         supabase.from('ministerio_membros').select('*'),
         supabase.from('visitantes').select('*').limit(2000),
@@ -411,7 +412,7 @@ export function PainelAdmin() {
       if (!vivo) return
       const semana = new Date(Date.now() - 7 * 864e5).toISOString()
       setResumo({
-        solicitacoes: ((perfis.data as Perfil[]) ?? []).length,
+        solicitacoes: ((perfis.data as Perfil[]) ?? []).filter(aguardaEquipe).length,
         pedidos: ((pedidos.data as PedidoEquipe[]) ?? []).length,
         pessoas: (pessoas.data as Pessoa[]) ?? [],
         servos: new Set(((membros.data as MembroMinisterio[]) ?? []).map((m) => m.pessoa_id)).size,

@@ -171,7 +171,7 @@ export default function Inicio() {
       {aguardando && (
         <section className="minha-area">
           <p className="inicio-aguardando">
-            ⏳ Sua conta foi criada e aguarda a autorização do pastor ou da secretaria.{' '}
+            {perfil?.papel === 'recusado' ? '⛔ Esta conta está sem acesso ao app. Fale com o pastor ou com a secretaria.' : '⏳ Sua conta está sendo preparada. Tente de novo em instantes.'}{' '}
             <Link to="/membro">Ver situação</Link>
           </p>
         </section>

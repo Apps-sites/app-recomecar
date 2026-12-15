@@ -22,6 +22,8 @@ export default function EditorAcesso(props: {
   marcados: string[]
   lideres: string[]
   aprovar?: boolean
+  /** Ministérios pedidos (Recusar apaga só o pedido; a pessoa continua membro) */
+  solicitados?: string[]
   onSalvo: (msg: string) => void
   onCancelar?: () => void
 }) {
@@ -61,6 +63,23 @@ export default function EditorAcesso(props: {
     avisarPedidosMudaram()
     avisarNotificacoesMudaram()
     props.onSalvo(novoPapel === 'recusado' ? 'Acesso recusado.' : props.aprovar ? 'Acesso aprovado.' : 'Acesso atualizado.')
+  }
+
+  async function recusar() {
+    setErro('')
+    if (!confirm('Recusar o pedido para a área da equipe? A pessoa continua com acesso à área do membro.')) return
+    setSalvando(true)
+    for (const m of props.solicitados ?? []) {
+      const { error } = await supabase.rpc('dispensar_solicitacao', { p_perfil: props.perfilId, p_ministerio: m })
+      if (error) {
+        setSalvando(false)
+        return setErro(traduzErro(error.message))
+      }
+    }
+    setSalvando(false)
+    avisarPedidosMudaram()
+    avisarNotificacoesMudaram()
+    props.onSalvo('Pedido recusado. A pessoa continua com acesso à área do membro.')
   }
 
   return (
@@ -116,8 +135,8 @@ export default function EditorAcesso(props: {
           <Check size={18} aria-hidden="true" /> {props.aprovar ? 'Aprovar' : 'Salvar acesso'}
         </button>
         {props.aprovar && (
-          <button className="eq-btn eq-btn-perigo" onClick={() => salvar('recusado')} disabled={salvando}>
-            Recusar
+          <button className="eq-btn eq-btn-perigo" onClick={recusar} disabled={salvando}>
+            Recusar pedido
           </button>
         )}
         {props.onCancelar && (
