@@ -96,7 +96,7 @@ export default function Pessoas() {
                 <span>
                   <span className={`situacao situacao-${p.situacao}`}>{NOMES_SITUACAO[p.situacao]}</span>
                 </span>
-                {iconesDe(p.id).length > 0 && (
+                {filtro === 'servos' && iconesDe(p.id).length > 0 && (
                   <span className="suave" title={iconesDe(p.id).map((m) => m.nome).join(', ')}>
                     {iconesDe(p.id)
                       .map((m) => `${m.icone} ${m.nome.split(' ')[0]}`)
