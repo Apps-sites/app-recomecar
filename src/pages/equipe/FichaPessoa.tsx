@@ -30,7 +30,7 @@ const VAZIO: Form = {
   email: '',
   nascimento: '',
   bairro: '',
-  situacao: 'congregado',
+  situacao: 'membro',
   membro_desde: '',
 }
 
@@ -219,7 +219,7 @@ export default function FichaPessoa() {
               ))}
             </select>
           </label>
-          {form.situacao === 'membro' && (
+          {form.situacao !== 'visitante' && (
             <label>
               Membro desde
               <input type="date" value={form.membro_desde} onChange={(e) => campo('membro_desde', e.target.value)} />

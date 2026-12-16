@@ -49,7 +49,7 @@ export default function Pessoas() {
 
   // Servos: quem está em pelo menos um ministério
   const servos = useMemo(() => new Set(vinculos.map((v) => v.pessoa_id)), [vinculos])
-  const passa = (p: Pessoa, f: Filtro) => f === 'todos' || (f === 'servos' ? servos.has(p.id) : p.situacao === f)
+  const passa = (p: Pessoa, f: Filtro) => f === 'todos' || (f === 'servos' ? p.situacao === 'servo' || servos.has(p.id) : p.situacao === f)
 
   const lista = useMemo(() => {
     const termo = semAcento(busca.trim())

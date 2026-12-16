@@ -23,7 +23,7 @@ export default function DetalheVisitante() {
   const { perfil } = useAuth()
   const acessos = useAcessos()
   const [cadastro, setCadastro] = useState<Pessoa | null>(null)
-  const [situacaoNova, setSituacaoNova] = useState<'congregado' | 'membro' | 'visitante'>('congregado')
+  const [situacaoNova, setSituacaoNova] = useState<'servo' | 'membro' | 'visitante'>('membro')
   const [v, setV] = useState<Visitante | null>(null)
   const [contatos, setContatos] = useState<Contato[]>([])
   const [equipe, setEquipe] = useState<Perfil[]>([])
@@ -274,9 +274,9 @@ export default function DetalheVisitante() {
               <label>
                 Cadastrar como
                 <select value={situacaoNova} onChange={(e) => setSituacaoNova(e.target.value as typeof situacaoNova)}>
-                  <option value="congregado">Congregado</option>
-                  <option value="membro">Membro</option>
                   <option value="visitante">Visitante</option>
+                  <option value="servo">Servo</option>
+                  <option value="membro">Membro</option>
                 </select>
               </label>
               <button className="botao principal grande" onClick={cadastrarNaIgreja}>

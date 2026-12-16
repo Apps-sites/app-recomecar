@@ -2461,7 +2461,7 @@ button.eq-chip {
   background: var(--eq-cartao-2);
   color: var(--eq-suave);
 }
-.eq .situacao-congregado {
+.eq .situacao-servo {
   background: rgb(56 152 236 / 16%);
   color: #8cc8ff;
 }

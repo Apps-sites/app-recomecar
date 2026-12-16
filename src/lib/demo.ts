@@ -12,7 +12,7 @@ type Tabela =
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v5'
+const CHAVE_BANCO = 'recomecar-demo-banco-v6'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -165,7 +165,7 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const lourdes = pessoa('Lourdes Mendes', { perfil_id: 'demo-lourdes', email: 'lourdes@exemplo.com', nascimento: nasc(2, 74), familia_id: fMendes, parentesco: 'responsavel', membro_desde: '2015-03-01' })
   const sebastiao = pessoa('Sebastião Mendes', { nascimento: nasc(70, 78), familia_id: fMendes, parentesco: 'conjuge', membro_desde: '2015-03-01' })
   const ana = pessoa('Ana Paula Souza', { perfil_id: 'demo-ana', email: 'ana@exemplo.com', nascimento: nasc(25, 38), familia_id: fSouza, parentesco: 'responsavel' })
-  pessoa('Marcelo Souza', { nascimento: nasc(250, 40), familia_id: fSouza, parentesco: 'conjuge', situacao: 'congregado' })
+  pessoa('Marcelo Souza', { nascimento: nasc(250, 40), familia_id: fSouza, parentesco: 'conjuge', situacao: 'membro' })
   const carlos = pessoa('Carlos Henrique', { perfil_id: 'demo-carlos', email: 'carlos@exemplo.com', nascimento: nasc(310, 29), bairro: 'Durval de Barros' })
   const jorge = pessoa('Jorge Teixeira', { nascimento: nasc(180, 55), familia_id: fTeixeira, parentesco: 'responsavel' })
   const marcia = pessoa('Márcia Teixeira', { nascimento: nasc(5, 53), familia_id: fTeixeira, parentesco: 'conjuge' })
@@ -177,10 +177,10 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const tiago = pessoa('Tiago Rocha', { nascimento: nasc(330, 36) })
   const patricia = pessoa('Patrícia Gomes', { nascimento: nasc(20, 44), bairro: 'Palmares' })
   const sergio = pessoa('Sérgio Dias', { nascimento: nasc(130, 61) })
-  const vitoria = pessoa('Vitória Santos', { nascimento: nasc(6, 19), situacao: 'congregado' })
+  const vitoria = pessoa('Vitória Santos', { nascimento: nasc(6, 19), situacao: 'servo' })
   const mateus = pessoa('Mateus Pereira', { perfil_id: 'demo-mateus', email: 'mateus@exemplo.com', nascimento: nasc(5, 22) })
   const debora = pessoa('Débora Cardoso', { nascimento: nasc(160, 30) })
-  pessoa('Dona Cida', { nascimento: nasc(240, 69), situacao: 'congregado', visitante_id: idDonaCida, criado_em: atras(10) })
+  pessoa('Dona Cida', { nascimento: nasc(240, 69), situacao: 'membro', visitante_id: idDonaCida, criado_em: atras(10) })
 
   const ministerio_membros: Linha[] = []
   const serve = (ministerio: string, pessoa_id: string, funcao: string | null, lider = false) =>
@@ -469,7 +469,7 @@ class Consulta implements PromiseLike<Resultado> {
       return { id: novoId(), status: 'novo', responsavel_id: null, ultimo_contato_em: null, criado_em: agora, ...d }
     if (this.tabela === 'contatos') return { id: novoId(), criado_em: agora, ...d }
     if (this.tabela === 'pessoas')
-      return { id: novoId(), whatsapp: null, email: null, nascimento: null, bairro: null, situacao: 'congregado', membro_desde: null, familia_id: null, parentesco: null, perfil_id: null, visitante_id: null, criado_em: agora, ...d }
+      return { id: novoId(), whatsapp: null, email: null, nascimento: null, bairro: null, situacao: 'membro', membro_desde: null, familia_id: null, parentesco: null, perfil_id: null, visitante_id: null, criado_em: agora, ...d }
     if (this.tabela === 'familias') return { id: novoId(), criado_em: agora, ...d }
     if (this.tabela === 'ministerio_membros') return { funcao: null, lider: false, desde: agora, ...d }
     return { criado_em: agora, ...d }

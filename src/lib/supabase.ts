@@ -70,7 +70,7 @@ export const NOMES_PAPEL: Record<Papel, string> = {
   recusado: 'Acesso recusado',
 }
 
-export type Situacao = 'visitante' | 'congregado' | 'membro'
+export type Situacao = 'visitante' | 'servo' | 'membro'
 export type Parentesco = 'responsavel' | 'conjuge' | 'filho' | 'outro'
 
 export type Pessoa = {
@@ -112,7 +112,7 @@ export type LiderMinisterio = { ministerio_id: string; pessoa_id: string; nome: 
 
 export const NOMES_SITUACAO: Record<Situacao, string> = {
   visitante: 'Visitante',
-  congregado: 'Congregado',
+  servo: 'Servo',
   membro: 'Membro',
 }
 
