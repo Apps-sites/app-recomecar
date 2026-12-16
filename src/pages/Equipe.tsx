@@ -111,7 +111,7 @@ export default function Equipe() {
       {convites.length > 0 && (
         <section className="painel-bloco">
           <h2>Contas criadas que ainda não entraram</h2>
-          <p className="suave">A pessoa entra com este e-mail pelo Google ou em "Primeiro acesso", criando uma senha.</p>
+          <p className="suave">A pessoa entra com este e-mail pelo Google ou criando uma senha em "Criar conta" com o mesmo e-mail.</p>
           <ul className="lista-equipe">
             {convites.map((c) => (
               <li key={c.email}>

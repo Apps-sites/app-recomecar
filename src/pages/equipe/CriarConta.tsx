@@ -64,7 +64,7 @@ export default function CriarConta() {
     setPronto(
       data === 'atualizada'
         ? `${quem} já tinha conta no app. A conta agora é de ${tipoNome}.`
-        : `Conta de ${tipoNome} criada! Avise ${quem}: é só entrar no app com o e-mail ${email.trim().toLowerCase()}, pelo Google ou em "Primeiro acesso", criando uma senha.`,
+        : `Conta de ${tipoNome} criada! Avise ${quem}: é só entrar no app com o e-mail ${email.trim().toLowerCase()}, pelo Google ou criando uma senha em "Criar conta" com esse mesmo e-mail.`,
     )
     setNome('')
     setEmail('')

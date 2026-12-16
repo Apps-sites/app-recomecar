@@ -530,7 +530,7 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
 
       {modo === 'novo' && (
         <form onSubmit={cadastrar} className="eq-form-interno">
-          <p className="eq-suave">Para quem ainda não está no cadastro da igreja. Com o e-mail, a pessoa já pode entrar no app como servo, pelo Google ou em "Primeiro acesso".</p>
+          <p className="eq-suave">Para quem ainda não está no cadastro da igreja. Com o e-mail, a pessoa já pode entrar no app como servo, pelo Google ou criando uma senha com esse e-mail.</p>
           <label className="eq-campo">
             <span>Nome completo</span>
             <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} autoComplete="off" maxLength={120} required />

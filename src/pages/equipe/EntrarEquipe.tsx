@@ -109,12 +109,7 @@ export default function EntrarEquipe() {
         <Link to="/entrar" className="eq-link">
           Esqueci a senha
         </Link>
-        <div className="eq-entrada-cadastro">
-          <span>Ainda não tem conta? Peça ao líder do seu ministério ou ao administrador para criar.</span>
-          <Link to="/entrar?primeiro=1" className="eq-btn eq-btn-suave eq-btn-largo">
-            Primeiro acesso
-          </Link>
-        </div>
+        <p className="eq-suave eq-centro">O acesso à área da equipe é criado pelo administrador ou pelo líder do seu ministério.</p>
       </section>
       <Link to="/" className="eq-link eq-entrada-voltar">
         ← Voltar para a página inicial

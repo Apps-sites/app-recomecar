@@ -39,9 +39,10 @@ Normal, Grande ou Muito grande (fica salvo no aparelho).
 | Membro | Só a área do membro (sem a área da equipe) |
 | Visitante (sem login) | Só enviar o próprio cartão |
 
-**Ninguém cria a própria conta.** O administrador (qualquer tipo) ou o líder (servos e membros) cria a conta em
-`#/equipe/contas/nova` com o e-mail da pessoa. Ela entra com esse e-mail pelo Google ou em "Primeiro acesso",
-criando uma senha. E-mail que a igreja não cadastrou é recusado pelo banco (migrações `0010` e `0011`).
+**Conta própria, só de membro.** Qualquer pessoa pode criar a conta em "Criar conta de membro" (só a área do membro).
+Administrador, líder e servo vêm só de "Criar conta" (`#/equipe/contas/nova`): o administrador cria qualquer tipo e o
+líder cria servos e membros. A pessoa entra com esse e-mail pelo Google ou criando uma senha com o mesmo e-mail.
+A entrada da equipe só tem "Entrar" (migrações `0010`, `0011` e `0012`).
 Cadastrar uma pessoa com e-mail (em Pessoas ou no ministério) também libera a entrada dela.
 Entrar num ministério torna a conta servo; sair de todos, membro.
 

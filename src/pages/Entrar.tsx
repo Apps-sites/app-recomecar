@@ -15,7 +15,7 @@ function urlDoApp(): string {
 export default function Entrar() {
   const { sessao, carregando } = useAuth()
   const [params] = useSearchParams()
-  const [modo, setModo] = useState<Modo>(params.get('primeiro') ? 'criar' : 'entrar')
+  const [modo, setModo] = useState<Modo>(params.get('criar') ? 'criar' : 'entrar')
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -65,7 +65,7 @@ export default function Entrar() {
         })
         if (error) setErro(traduzErro(error.message))
         else if (!data.session)
-          setAviso('Senha criada! Enviamos um link para o seu e-mail. Abra o link para confirmar e depois entre aqui.')
+          setAviso('Conta criada! Enviamos um link para o seu e-mail. Abra o link para confirmar e depois entre aqui.')
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: urlDoApp(),
@@ -83,11 +83,11 @@ export default function Entrar() {
       <Voltar para="/" texto="Início" />
       <img src={logo} alt={IGREJA.nome} className="publico-logo" />
       <section className="cartao">
-        <h1>{modo === 'entrar' ? 'Entrar no app' : modo === 'criar' ? 'Primeiro acesso' : 'Recuperar senha'}</h1>
+        <h1>{modo === 'entrar' ? 'Entrar no app' : modo === 'criar' ? 'Criar conta de membro' : 'Recuperar senha'}</h1>
         <p className="suave">
           {modo === 'criar'
-            ? 'Sua conta é criada pelo administrador ou pelo líder do seu ministério. Use o mesmo e-mail que eles cadastraram e crie a sua senha, ou entre com o Google.'
-            : 'Para membros e equipe da igreja. A conta é criada pela igreja.'}
+            ? 'A conta de membro dá acesso à área do membro. O acesso à área da equipe é liberado pelo administrador ou pelo líder do ministério.'
+            : 'Para membros e equipe da igreja.'}
         </p>
         {MODO_DEMO && (
           <p className="aviso">Demonstração: qualquer botão entra sem senha, como a pessoa escolhida em "Ver como".</p>
@@ -138,7 +138,7 @@ export default function Entrar() {
           {erro && <p className="erro" role="alert">{erro}</p>}
           {aviso && <p className="aviso" role="status">{aviso}</p>}
           <button className="botao principal grande" disabled={ocupado}>
-            {ocupado ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar minha senha' : 'Enviar link'}
+            {ocupado ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar conta' : 'Enviar link'}
           </button>
         </form>
         <div className="links-modo">
@@ -149,7 +149,7 @@ export default function Entrar() {
           )}
           {modo !== 'criar' && (
             <button className="link" onClick={() => setModo('criar')}>
-              Primeiro acesso
+              Criar conta de membro
             </button>
           )}
           {modo !== 'esqueci' && (

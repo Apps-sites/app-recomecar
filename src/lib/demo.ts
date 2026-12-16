@@ -578,18 +578,18 @@ export function criarClienteDemo(): SupabaseClient {
     },
     signInWithPassword: async () => entrar(),
     signUp: async (dados: { email: string; options?: { data?: Linha } }) => {
-      // Primeiro acesso: só com e-mail cadastrado pela igreja (convite). Pede a confirmação do e-mail (não entra).
+      // Criar conta: pede a confirmação do e-mail (não entra).
       const meta = dados.options?.data ?? {}
       const banco = lerBanco()
       const email = String(dados.email).trim().toLowerCase()
       if (banco.perfis.some((p) => p.email === email)) return { data: { user: null, session: null }, error: { message: 'User already registered' } }
+      // Sem convite: conta de membro. Com convite: o tipo que o administrador ou o líder escolheu.
       const convite = banco.convites.find((c) => c.email === email)
-      if (!convite) return { data: { user: null, session: null }, error: { message: 'Database error saving new user' } }
       const id = novoId()
-      const pessoa = banco.pessoas.find((x) => x.email === email && !x.perfil_id)
+      const pessoa = convite ? banco.pessoas.find((x) => x.email === email && !x.perfil_id) : undefined
       const serve = !!pessoa && banco.ministerio_membros.some((v) => v.pessoa_id === pessoa.id)
-      const papel = convite.papel === 'membro' && serve ? 'servo' : convite.papel
-      banco.perfis.push({ id, nome: String(meta.nome || convite.nome || ''), email, papel, telefone: null, foto: null, ministerios_solicitados: [], criado_em: new Date().toISOString() })
+      const papel = !convite ? 'membro' : convite.papel === 'membro' && serve ? 'servo' : convite.papel
+      banco.perfis.push({ id, nome: String(meta.nome || convite?.nome || ''), email, papel, telefone: null, foto: null, ministerios_solicitados: [], criado_em: new Date().toISOString() })
       if (pessoa) pessoa.perfil_id = id
       banco.convites = banco.convites.filter((c) => c.email !== email)
       gravarBanco(banco)
