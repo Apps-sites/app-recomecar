@@ -21,7 +21,7 @@ import {
   type Pessoa,
   type TipoPedido,
 } from '../../lib/supabase'
-import { formatarTelefone, linkWhatsapp, mensagemParaEquipe } from '../../lib/whatsapp'
+import { formatarTelefone } from '../../lib/whatsapp'
 import { mascaraTelefone } from './CadastroServo'
 
 type Aba = 'equipe' | 'escalas' | 'comunicados' | 'agenda'
@@ -273,11 +273,6 @@ export default function Ministerio() {
                       )}
                     </span>
                     <span className="eq-linha-acoes">
-                      {gerir && m.whatsapp && m.pessoa_id !== eu?.id && (
-                        <a className="eq-btn eq-btn-whatsapp" href={linkWhatsapp(m.whatsapp, mensagemParaEquipe(m.nome, ministerio.nome, eu?.nome ?? ''))} target="_blank" rel="noreferrer">
-                          WhatsApp
-                        </a>
-                      )}
                       {!acessos.secretaria && gerir && !m.lider && m.pessoa_id !== eu?.id && (
                         <button className="eq-btn-icone perigo" onClick={() => tirar(m)} aria-label={`Tirar ${m.nome} do ministério`} title="Tirar do ministério">
                           <Trash2 size={18} aria-hidden="true" />
