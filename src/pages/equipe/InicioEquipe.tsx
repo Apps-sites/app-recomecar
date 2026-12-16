@@ -269,6 +269,7 @@ function PainelServo() {
           <div className="eq-modulos">
             <Modulo para="/equipe/visitantes" icone={HandHeart} titulo="Visitantes" texto="Acompanhar quem nos visitou" />
             <Modulo para="/equipe/qrcode" icone={QrCode} titulo="QR Code da recepção" texto="Para imprimir na entrada" />
+            <Modulo para="/equipe/contas/nova" icone={UserPlus} titulo="Criar conta de membro" texto="Para quem chega à igreja" />
           </div>
         </Secao>
       )}
@@ -367,7 +368,7 @@ function PainelLider() {
               </span>
             </Link>
           ))}
-          <Modulo para="/equipe/contas/nova" icone={UserPlus} titulo="Criar conta" texto="Servos e membros" />
+          <Modulo para="/equipe/contas/nova" icone={UserPlus} titulo="Criar conta" texto={acessos.visitantes ? 'Servos e membros' : 'Servos do seu ministério'} />
           <Modulo para="/equipe/aniversarios" icone={Cake} titulo="Aniversários da equipe" />
           {acessos.visitantes && <Modulo para="/equipe/visitantes" icone={HandHeart} titulo="Visitantes" />}
         </div>

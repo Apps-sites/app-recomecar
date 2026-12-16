@@ -755,11 +755,14 @@ function executarRpc(nome: string, args: Linha): Resultado {
   if (nome === 'criar_conta') {
     const ehAdmin = euPerfil?.papel === 'admin'
     const souLider = banco.ministerio_membros.some((v) => v.lider && v.pessoa_id === minhaPessoa?.id)
+    const cuidaIds = banco.ministerios.filter((m) => m.cuida_visitantes).map((m) => m.id)
+    const acolhimento = ehAdmin || (euPerfil?.papel === 'servo' && banco.ministerio_membros.some((v) => v.pessoa_id === minhaPessoa?.id && cuidaIds.includes(v.ministerio_id)))
     const erro = (message: string) => ({ data: null, error: { message } })
-    if (!ehAdmin && !souLider) return erro('Somente o administrador ou um líder pode criar contas.')
+    if (!ehAdmin && !souLider && !acolhimento) return erro('Somente o administrador, os líderes e o Acolhimento podem criar contas.')
     const tipo = String(args.p_tipo)
     if (!['admin', 'lider', 'servo', 'membro'].includes(tipo)) return erro('Tipo de conta inválido.')
     if (['admin', 'lider'].includes(tipo) && !ehAdmin) return erro('Somente o administrador cria contas de administrador e de líder.')
+    if (tipo === 'membro' && !acolhimento) return erro('Contas de membro são criadas pelo administrador ou pelo Acolhimento.')
     const nomeNovo = String(args.p_nome ?? '').trim().slice(0, 120)
     if (nomeNovo.length < 2) return erro('Digite o nome da pessoa.')
     const email = String(args.p_email ?? '').trim().toLowerCase()

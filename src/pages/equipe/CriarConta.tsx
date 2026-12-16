@@ -1,6 +1,6 @@
 // Criar conta: o administrador cria qualquer tipo; o líder cria servos
-// (nos ministérios que lidera) e membros. A pessoa depois entra com o
-// e-mail cadastrado, pelo Google ou em "Primeiro acesso".
+// (nos ministérios que lidera); o Acolhimento (líder e servos) cria membros.
+// A pessoa depois entra com o e-mail cadastrado.
 import { Check, UserPlus } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Cabecalho, IconeMinisterio } from '../../components/equipe/ui'
@@ -17,13 +17,14 @@ export default function CriarConta() {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
-  const [tipo, setTipo] = useState<TipoConta>(acessos.admin ? 'membro' : 'servo')
+  const souLider = liderDe.length > 0
+  const tipos = TIPOS_CONTA.filter((t) => acessos.admin || (t.tipo === 'servo' && souLider) || (t.tipo === 'membro' && acessos.visitantes))
+  const [tipo, setTipo] = useState<TipoConta>(acessos.admin || !souLider ? 'membro' : 'servo')
   const [escolhidos, setEscolhidos] = useState<string[]>([])
   const [erro, setErro] = useState('')
   const [pronto, setPronto] = useState('')
   const [salvando, setSalvando] = useState(false)
 
-  const tipos = TIPOS_CONTA.filter((t) => acessos.admin || t.tipo === 'servo' || t.tipo === 'membro')
   const opcoes = acessos.admin ? ministerios : ministerios.filter((m) => liderDe.includes(m.id))
   const comMinisterio = tipo === 'servo' || tipo === 'lider'
 
@@ -77,7 +78,15 @@ export default function CriarConta() {
       <Cabecalho
         titulo="Criar conta"
         voltar={acessos.admin ? '/equipe/acessos' : '/equipe'}
-        subtitulo={acessos.admin ? 'Administradores, líderes, servos e membros.' : 'Servos do seu ministério e membros da igreja.'}
+        subtitulo={
+          acessos.admin
+            ? 'Administradores, líderes, servos e membros.'
+            : tipos.length > 1
+              ? 'Servos do seu ministério e membros da igreja.'
+              : tipos[0]?.tipo === 'servo'
+                ? 'Servos do seu ministério.'
+                : 'Membros da igreja.'
+        }
       />
 
       {pronto && (

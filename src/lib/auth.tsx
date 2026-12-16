@@ -148,6 +148,8 @@ export type Acessos = {
   admin: boolean
   /** Entra na área da equipe */
   equipe: boolean
+  /** Cria contas: administrador (todas), líder (servos) e Acolhimento (membros) */
+  criarContas: boolean
 }
 
 export function calcularAcessos(perfil: Perfil | null, liderDe: string[], cuidaVisitantes = false): Acessos {
@@ -168,6 +170,7 @@ export function calcularAcessos(perfil: Perfil | null, liderDe: string[], cuidaV
     aniversarios: secretaria || lider,
     admin: papel === 'admin',
     equipe,
+    criarContas: secretaria || lider || visitantes,
   }
 }
 

@@ -177,7 +177,7 @@ export default function App() {
             <Route path="/equipe/admin" element={<Exige acesso="secretaria"><Administracao /></Exige>} />
             <Route path="/equipe/servos" element={<Exige acesso="secretaria"><Servos /></Exige>} />
             <Route path="/equipe/relatorios" element={<Exige acesso="secretaria"><Relatorios /></Exige>} />
-            <Route path="/equipe/contas/nova" element={<Exige acesso="gerir"><CriarConta /></Exige>} />
+            <Route path="/equipe/contas/nova" element={<Exige acesso="criarContas"><CriarConta /></Exige>} />
             <Route path="/equipe/solicitacoes" element={<Exige acesso="gerir"><Solicitacoes /></Exige>} />
             <Route path="/equipe/registro" element={<Exige acesso="admin"><Registro /></Exige>} />
             <Route path="/equipe/acessos" element={<Exige acesso="admin"><Equipe /></Exige>} />
