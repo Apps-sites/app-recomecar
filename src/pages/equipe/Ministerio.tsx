@@ -21,8 +21,7 @@ import {
   type Pessoa,
   type TipoPedido,
 } from '../../lib/supabase'
-import { formatarTelefone } from '../../lib/whatsapp'
-import { mascaraTelefone } from './CadastroServo'
+import { formatarTelefone, mascaraTelefone } from '../../lib/whatsapp'
 
 type Aba = 'equipe' | 'escalas' | 'comunicados' | 'agenda'
 type Membro = { pessoa_id: string; nome: string; funcao: string | null; lider: boolean; foto: string | null; whatsapp?: string | null; nascimento?: string | null }
@@ -531,7 +530,7 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
 
       {modo === 'novo' && (
         <form onSubmit={cadastrar} className="eq-form-interno">
-          <p className="eq-suave">Para quem ainda não está no cadastro da igreja. Depois, se a pessoa criar a conta com o mesmo e-mail, ela já entra ligada a este cadastro.</p>
+          <p className="eq-suave">Para quem ainda não está no cadastro da igreja. Com o e-mail, a pessoa já pode entrar no app como servo, pelo Google ou em "Primeiro acesso".</p>
           <label className="eq-campo">
             <span>Nome completo</span>
             <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} autoComplete="off" maxLength={120} required />
@@ -541,7 +540,7 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
             <input inputMode="tel" placeholder="(31) 90000-0000" value={novo.whatsapp} onChange={(e) => setNovo({ ...novo, whatsapp: mascaraTelefone(e.target.value) })} />
           </label>
           <label className="eq-campo">
-            <span>E-mail (opcional)</span>
+            <span>E-mail para entrar no app (opcional)</span>
             <input type="email" value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} autoComplete="off" />
           </label>
           {seletorFuncao}

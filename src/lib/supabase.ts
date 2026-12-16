@@ -9,7 +9,7 @@ export const supabase = MODO_DEMO
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
     })
 
-export type Papel = 'admin' | 'secretaria' | 'acolhimento' | 'servo' | 'membro' | 'pendente' | 'recusado'
+export type Papel = 'admin' | 'servo' | 'membro' | 'pendente' | 'recusado'
 
 /** Pediu para servir e ainda não tem acesso à área da equipe (já usa a área do membro) */
 export function aguardaEquipe(p: Pick<Perfil, 'papel' | 'ministerios_solicitados'> | null | undefined): boolean {
@@ -61,10 +61,8 @@ export type Contato = {
 }
 
 export const NOMES_PAPEL: Record<Papel, string> = {
-  admin: 'Administrador (pastor)',
-  secretaria: 'Secretaria',
-  acolhimento: 'Acolhimento',
-  servo: 'Servo',
+  admin: 'Administrador',
+  servo: 'Servo / Líder',
   membro: 'Membro',
   pendente: 'Aguardando autorização',
   recusado: 'Acesso recusado',
@@ -138,12 +136,16 @@ export const NOMES_CONTATO: Record<TipoContato, string> = {
   nota: 'Anotação',
 }
 
+export const MSG_NAO_CADASTRADO =
+  'Este e-mail não foi cadastrado pela igreja. Peça ao administrador ou ao líder do seu ministério para criar a sua conta.'
+
 export function traduzErro(msg: string | undefined): string {
   if (!msg) return 'Algo deu errado. Tente novamente.'
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.'
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.'
   if (/User already registered/i.test(msg)) return 'Já existe uma conta com este e-mail. Use "Entrar".'
   if (/Password should be/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.'
+  if (/Database error saving new user|conta_nao_cadastrada/i.test(msg)) return MSG_NAO_CADASTRADO
   if (/Signups not allowed/i.test(msg)) return 'Os cadastros ainda não foram abertos. Fale com a secretaria da igreja.'
   if (/rate limit/i.test(msg)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   if (/Failed to fetch|NetworkError/i.test(msg)) return 'Sem conexão com a internet. Verifique e tente de novo.'

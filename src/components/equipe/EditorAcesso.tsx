@@ -7,13 +7,16 @@ import { supabase, traduzErro, type Ministerio, type Papel } from '../../lib/sup
 import { avisarPedidosMudaram } from '../../lib/pedidos'
 import { IconeMinisterio } from './ui'
 
-const NIVEIS: { papel: Papel; nome: string; texto: string }[] = [
-  { papel: 'servo', nome: 'Servo / Líder', texto: 'Escalas, comunicados e ministérios. Marque a estrela para tornar líder.' },
-  { papel: 'acolhimento', nome: 'Acolhimento', texto: 'Como servo, e também acompanha os visitantes.' },
-  { papel: 'secretaria', nome: 'Secretaria', texto: 'Administração da equipe, sem aprovar acessos.' },
-  { papel: 'admin', nome: 'Administrador', texto: 'Acesso completo, aprova contas e define permissões.' },
-  { papel: 'membro', nome: 'Somente membro', texto: 'Só a área do membro, sem a área da equipe.' },
+export type TipoConta = 'admin' | 'lider' | 'servo' | 'membro'
+
+export const TIPOS_CONTA: { tipo: TipoConta; nome: string; texto: string }[] = [
+  { tipo: 'admin', nome: 'Administrador', texto: 'Faz tudo: cria contas, painel, pessoas, ministérios e visitantes.' },
+  { tipo: 'lider', nome: 'Líder de ministério', texto: 'Cuida do próprio ministério: escalas, avisos e contas de servos e membros.' },
+  { tipo: 'servo', nome: 'Servo', texto: 'Acompanha as escalas e os avisos do ministério.' },
+  { tipo: 'membro', nome: 'Membro', texto: 'Só a área do membro, sem a área da equipe.' },
 ]
+
+const PAPEL_DO_TIPO: Record<TipoConta, Papel> = { admin: 'admin', lider: 'servo', servo: 'servo', membro: 'membro' }
 
 export default function EditorAcesso(props: {
   perfilId: string
@@ -27,7 +30,9 @@ export default function EditorAcesso(props: {
   onSalvo: (msg: string) => void
   onCancelar?: () => void
 }) {
-  const [papel, setPapel] = useState<Papel>(['pendente', 'recusado'].includes(props.papelAtual) ? 'servo' : props.papelAtual)
+  const [tipo, setTipo] = useState<TipoConta>(
+    props.papelAtual === 'admin' ? 'admin' : props.lideres.length ? 'lider' : props.papelAtual === 'membro' && !props.aprovar ? 'membro' : 'servo',
+  )
   const [marcados, setMarcados] = useState<string[]>(props.marcados)
   const [lideres, setLideres] = useState<string[]>(props.lideres)
   const [erro, setErro] = useState('')
@@ -48,21 +53,23 @@ export default function EditorAcesso(props: {
     }
   }
 
-  async function salvar(novoPapel: Papel) {
+  async function salvar(novoTipo: TipoConta) {
     setErro('')
-    if (novoPapel === 'recusado' && !confirm('Recusar o acesso desta conta?')) return
+    const novoPapel = PAPEL_DO_TIPO[novoTipo]
+    if (novoTipo === 'lider' && !lideres.length) return setErro('Toque na estrela do ministério que a pessoa vai liderar.')
+    if (novoTipo === 'servo' && !marcados.length) return setErro('Escolha pelo menos um ministério.')
     setSalvando(true)
     const { error } = await supabase.rpc('definir_acesso', {
       p_perfil: props.perfilId,
       p_papel: novoPapel,
-      p_ministerios: marcados,
-      p_lider_de: lideres,
+      p_ministerios: novoTipo === 'membro' ? [] : marcados,
+      p_lider_de: novoTipo === 'lider' || novoTipo === 'admin' ? lideres : [],
     })
     setSalvando(false)
     if (error) return setErro(traduzErro(error.message))
     avisarPedidosMudaram()
     avisarNotificacoesMudaram()
-    props.onSalvo(novoPapel === 'recusado' ? 'Acesso recusado.' : props.aprovar ? 'Acesso aprovado.' : 'Acesso atualizado.')
+    props.onSalvo(props.aprovar ? 'Acesso aprovado.' : 'Acesso atualizado.')
   }
 
   async function recusar() {
@@ -85,9 +92,10 @@ export default function EditorAcesso(props: {
   return (
     <div className="eq-editor-acesso eq-aparecer">
       {erro && <p className="eq-erro">{erro}</p>}
+      {tipo !== 'membro' && (
       <fieldset className="eq-campo">
         <legend>Ministérios {marcados.length > 0 && <small>· {marcados.length} escolhido(s)</small>}</legend>
-        <p className="eq-suave">Toque para incluir. A estrela define quem lidera.</p>
+        <p className="eq-suave">{tipo === 'servo' ? 'Toque para incluir.' : 'Toque para incluir. A estrela define quem lidera.'}</p>
         <ul className="eq-escolher-ministerios">
           {props.ministerios.map((m) => {
             const marcado = marcados.includes(m.id)
@@ -101,6 +109,7 @@ export default function EditorAcesso(props: {
                   <IconeMinisterio ministerio={m} tamanho="p" />
                   <span>{m.nome}</span>
                 </button>
+                {tipo !== 'servo' && (
                 <button
                   type="button"
                   className={lider ? 'eq-estrela ativo' : 'eq-estrela'}
@@ -111,19 +120,21 @@ export default function EditorAcesso(props: {
                 >
                   <Star size={18} fill={lider ? 'currentColor' : 'none'} aria-hidden="true" />
                 </button>
+                )}
               </li>
             )
           })}
         </ul>
       </fieldset>
+      )}
       <fieldset className="eq-campo">
-        <legend>Nível de acesso</legend>
+        <legend>Tipo de conta</legend>
         <div className="eq-opcoes-nivel">
-          {NIVEIS.map((n) => (
-            <label key={n.papel} className={papel === n.papel ? 'ativo' : ''}>
-              <input type="radio" name={`nivel-${props.perfilId}`} checked={papel === n.papel} onChange={() => setPapel(n.papel)} />
+          {TIPOS_CONTA.map((n) => (
+            <label key={n.tipo} className={tipo === n.tipo ? 'ativo' : ''}>
+              <input type="radio" name={`nivel-${props.perfilId}`} checked={tipo === n.tipo} onChange={() => setTipo(n.tipo)} />
               <span>
-                <strong>{n.papel === 'servo' && lideres.length ? 'Líder de ministério' : n.nome}</strong>
+                <strong>{n.nome}</strong>
                 <small>{n.texto}</small>
               </span>
             </label>
@@ -131,7 +142,7 @@ export default function EditorAcesso(props: {
         </div>
       </fieldset>
       <div className="eq-acoes-rapidas">
-        <button className="eq-btn eq-btn-principal" onClick={() => salvar(papel)} disabled={salvando}>
+        <button className="eq-btn eq-btn-principal" onClick={() => salvar(tipo)} disabled={salvando}>
           <Check size={18} aria-hidden="true" /> {props.aprovar ? 'Aprovar' : 'Salvar acesso'}
         </button>
         {props.aprovar && (

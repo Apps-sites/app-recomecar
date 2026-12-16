@@ -12,7 +12,7 @@ type Tabela =
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v7'
+const CHAVE_BANCO = 'recomecar-demo-banco-v8'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -20,10 +20,9 @@ export const ID_PASTOR_DEMO = 'demo-pastor'
 /** Pessoas fictícias para ver o app pelos olhos de cada uma */
 export const PERSONAS_DEMO = [
   { id: ID_PASTOR_DEMO, nome: 'Pastor (administrador)' },
-  { id: 'demo-joana', nome: 'Joana (secretaria)' },
   { id: 'demo-ricardo', nome: 'Ricardo (líder do Louvor)' },
   { id: 'demo-lourdes', nome: 'Dona Lourdes (membro, 74 anos)' },
-  { id: 'demo-mateus', nome: 'Mateus (servo: Louvor, Mídia, Jovens)' },
+  { id: 'demo-mateus', nome: 'Mateus (servo)' },
 ]
 
 export function personaDemo(): string {
@@ -43,10 +42,10 @@ const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.rand
 function dadosIniciais(): Banco {
   const perfis = [
     { id: ID_PASTOR_DEMO, nome: 'Pastor (demonstração)', email: 'pastor@exemplo.com', papel: 'admin', criado_em: atras(60) },
-    { id: 'demo-joana', nome: 'Joana Ribeiro', email: 'joana@exemplo.com', papel: 'secretaria', criado_em: atras(50) },
-    { id: 'demo-ana', nome: 'Ana Paula Souza', email: 'ana@exemplo.com', papel: 'acolhimento', criado_em: atras(40) },
-    { id: 'demo-carlos', nome: 'Carlos Henrique', email: 'carlos@exemplo.com', papel: 'acolhimento', criado_em: atras(30) },
-    { id: 'demo-ricardo', nome: 'Ricardo Alves', email: 'ricardo@exemplo.com', papel: 'membro', criado_em: atras(25) },
+    { id: 'demo-joana', nome: 'Joana Ribeiro', email: 'joana@exemplo.com', papel: 'servo', criado_em: atras(50) },
+    { id: 'demo-ana', nome: 'Ana Paula Souza', email: 'ana@exemplo.com', papel: 'servo', criado_em: atras(40) },
+    { id: 'demo-carlos', nome: 'Carlos Henrique', email: 'carlos@exemplo.com', papel: 'servo', criado_em: atras(30) },
+    { id: 'demo-ricardo', nome: 'Ricardo Alves', email: 'ricardo@exemplo.com', papel: 'servo', criado_em: atras(25) },
     { id: 'demo-lourdes', nome: 'Lourdes Mendes', email: 'lourdes@exemplo.com', papel: 'membro', criado_em: atras(20) },
     { id: 'demo-mateus', nome: 'Mateus Pereira', email: 'mateus@exemplo.com', papel: 'servo', telefone: '(31) 90000-0034', criado_em: atras(15) },
     { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'membro', telefone: '(31) 90000-0091', ministerios_solicitados: ['min-5', 'min-1'], criado_em: atras(1) },
@@ -87,7 +86,7 @@ function dadosIniciais(): Banco {
     { id: novoId(), visitante_id: porNome('Pedro Henrique Lima'), autor_id: 'demo-carlos', tipo: 'pessoalmente', nota: 'Conversamos depois do culto. Quer participar dos jovens.', criado_em: atras(20) },
     { id: novoId(), visitante_id: porNome('Sandra Costa'), autor_id: 'demo-ana', tipo: 'whatsapp', nota: 'Agradeceu, mas mudou de cidade.', criado_em: atras(38) },
   ]
-  const convites = [{ email: 'secretaria2@exemplo.com', papel: 'secretaria', criado_em: atras(2) }]
+  const convites = [{ email: 'gabriel@exemplo.com', papel: 'servo', nome: 'Gabriel Costa', criado_por: ID_PASTOR_DEMO, criado_em: atras(2) }]
   return { perfis, visitantes, contatos, convites, ...pessoasEMinisterios(porNome('Dona Cida')) }
 }
 
@@ -373,6 +372,8 @@ class Consulta implements PromiseLike<Resultado> {
       }
       linhas.push(...novos)
       if (this.tabela === 'contatos') for (const c of novos) aposContato(banco, c)
+      if (this.tabela === 'ministerio_membros') for (const n of novos) papelPeloMinisterio(banco, n.pessoa_id)
+      if (this.tabela === 'pessoas') for (const n of novos) conviteDoCadastro(banco, n)
       for (const n of novos) auditarDemo(banco, this.tabela, 'insert', null, n)
       gravarBanco(banco)
       return { data: this.umSo ? novos[0] : novos, error: null }
@@ -404,6 +405,7 @@ class Consulta implements PromiseLike<Resultado> {
       const apagados = removidas.map((l) => l.id)
       for (const l of removidas) auditarDemo(banco, this.tabela, 'delete', l, null)
       banco[this.tabela] = linhas.filter((l) => !passa(l))
+      if (this.tabela === 'ministerio_membros') for (const l of removidas) papelPeloMinisterio(banco, l.pessoa_id)
       if (this.tabela === 'escalas') banco.escala_integrantes = banco.escala_integrantes.filter((i) => !apagados.includes(i.escala_id))
       if (this.tabela === 'comunicados') banco.comunicado_leituras = banco.comunicado_leituras.filter((i) => !apagados.includes(i.comunicado_id))
       if (this.tabela === 'ministerios') {
@@ -549,6 +551,24 @@ function entrar() {
   return { data: { session: s, user: s.user }, error: null }
 }
 
+/** Como o gatilho do banco: entrar num ministério vira servo; sair de todos, membro */
+function papelPeloMinisterio(banco: Banco, pessoaId: unknown) {
+  const pessoa = banco.pessoas.find((x) => x.id === pessoaId)
+  const perfil = banco.perfis.find((x) => x.id === pessoa?.perfil_id)
+  if (!pessoa || !perfil) return
+  const serve = banco.ministerio_membros.some((v) => v.pessoa_id === pessoa.id)
+  if (serve && ['membro', 'pendente'].includes(String(perfil.papel))) perfil.papel = 'servo'
+  if (!serve && perfil.papel === 'servo') perfil.papel = 'membro'
+}
+
+/** Como o gatilho do banco: cadastro com e-mail vira convite para entrar no app */
+function conviteDoCadastro(banco: Banco, p: Linha) {
+  const email = p.email ? String(p.email).toLowerCase() : ''
+  if (!email || p.perfil_id || p.situacao === 'visitante') return
+  if (banco.perfis.some((x) => x.email === email) || banco.convites.some((x) => x.email === email)) return
+  banco.convites.push({ email, papel: 'membro', nome: p.nome, criado_por: null, criado_em: new Date().toISOString() })
+}
+
 export function criarClienteDemo(): SupabaseClient {
   const auth = {
     getSession: async () => ({ data: { session: lerSessao() }, error: null }),
@@ -558,19 +578,22 @@ export function criarClienteDemo(): SupabaseClient {
     },
     signInWithPassword: async () => entrar(),
     signUp: async (dados: { email: string; options?: { data?: Linha } }) => {
+      // Primeiro acesso: só com e-mail cadastrado pela igreja (convite). Pede a confirmação do e-mail (não entra).
       const meta = dados.options?.data ?? {}
-      // Cadastro de servo: cria a conta de membro com o pedido para servir e pede a confirmação do e-mail (não entra)
-      if (Array.isArray(meta.ministerios)) {
-        const banco = lerBanco()
-        const email = String(dados.email).toLowerCase()
-        if (banco.perfis.some((p) => p.email === email)) return { data: { user: null, session: null }, error: { message: 'User already registered' } }
-        const id = novoId()
-        const validos = (meta.ministerios as unknown[]).map(String).filter((m) => banco.ministerios.some((x) => x.id === m))
-        banco.perfis.push({ id, nome: String(meta.nome ?? ''), email, papel: 'membro', telefone: meta.telefone ?? null, foto: null, ministerios_solicitados: validos, criado_em: new Date().toISOString() })
-        gravarBanco(banco)
-        return { data: { user: { id, email }, session: null }, error: null }
-      }
-      return entrar()
+      const banco = lerBanco()
+      const email = String(dados.email).trim().toLowerCase()
+      if (banco.perfis.some((p) => p.email === email)) return { data: { user: null, session: null }, error: { message: 'User already registered' } }
+      const convite = banco.convites.find((c) => c.email === email)
+      if (!convite) return { data: { user: null, session: null }, error: { message: 'Database error saving new user' } }
+      const id = novoId()
+      const pessoa = banco.pessoas.find((x) => x.email === email && !x.perfil_id)
+      const serve = !!pessoa && banco.ministerio_membros.some((v) => v.pessoa_id === pessoa.id)
+      const papel = convite.papel === 'membro' && serve ? 'servo' : convite.papel
+      banco.perfis.push({ id, nome: String(meta.nome || convite.nome || ''), email, papel, telefone: null, foto: null, ministerios_solicitados: [], criado_em: new Date().toISOString() })
+      if (pessoa) pessoa.perfil_id = id
+      banco.convites = banco.convites.filter((c) => c.email !== email)
+      gravarBanco(banco)
+      return { data: { user: { id, email }, session: null }, error: null }
     },
     signInWithOAuth: async () => entrar(),
     resetPasswordForEmail: async () => ({ data: {}, error: null }),
@@ -635,8 +658,9 @@ function executarRpc(nome: string, args: Linha): Resultado {
         banco.pessoas.push(p)
       }
       p.perfil_id = alvo.id
-      const lider = ((args.p_lider_de as string[] | null) ?? [])
-      const mins = [...new Set([...((args.p_ministerios as string[] | null) ?? []), ...lider])]
+      const ehMembro = args.p_papel === 'membro'
+      const lider = ehMembro ? [] : ((args.p_lider_de as string[] | null) ?? [])
+      const mins = ehMembro ? [] : [...new Set([...((args.p_ministerios as string[] | null) ?? []), ...lider])]
       const pid = p.id
       const fora = banco.ministerio_membros.filter((m) => m.pessoa_id === pid && !mins.includes(String(m.ministerio_id)))
       for (const f of fora) auditarDemo(banco, 'ministerio_membros', 'delete', f, null)
@@ -657,7 +681,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
   }
   if (nome === 'integrantes_visiveis') {
     const minha = banco.pessoas.find((x) => x.perfil_id === eu)
-    const admin = ['admin', 'secretaria'].includes(String(euPerfil?.papel))
+    const admin = euPerfil?.papel === 'admin'
     const meus = banco.ministerio_membros.filter((m) => m.pessoa_id === minha?.id).map((m) => m.ministerio_id)
     const linhas = banco.ministerio_membros
       .filter((m) => admin || meus.includes(m.ministerio_id))
@@ -672,7 +696,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
   if (nome === 'meu_cadastro') {
     const id = personaDemo()
     const perfil = banco.perfis.find((p) => p.id === id)
-    if (!perfil || !['admin', 'secretaria', 'acolhimento', 'servo', 'membro'].includes(String(perfil.papel))) return { data: [], error: null }
+    if (!perfil || !['admin', 'servo', 'membro'].includes(String(perfil.papel))) return { data: [], error: null }
     let p = banco.pessoas.find((x) => x.perfil_id === id)
     if (!p) {
       p = banco.pessoas.find((x) => !x.perfil_id && x.email && x.email === perfil.email)
@@ -690,7 +714,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
       .filter((m) => m.lider)
       .map((m) => {
         const p = banco.pessoas.find((x) => x.id === m.pessoa_id)
-        const equipe = ['admin', 'secretaria', 'acolhimento', 'servo'].includes(String(euPerfil?.papel)) || banco.ministerio_membros.some((v) => v.lider && banco.pessoas.find((x) => x.id === v.pessoa_id)?.perfil_id === eu)
+        const equipe = ['admin', 'servo'].includes(String(euPerfil?.papel)) || banco.ministerio_membros.some((v) => v.lider && banco.pessoas.find((x) => x.id === v.pessoa_id)?.perfil_id === eu)
         return { ministerio_id: m.ministerio_id, pessoa_id: m.pessoa_id, nome: p?.nome ?? '', whatsapp: equipe ? (p?.whatsapp ?? null) : null }
       })
     return { data: lideres, error: null }
@@ -699,7 +723,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
   const minhaPessoa = banco.pessoas.find((x) => x.perfil_id === eu)
   const ehAdmin = euPerfil?.papel === 'admin'
   const lidero = (m: unknown) => banco.ministerio_membros.some((v) => v.pessoa_id === minhaPessoa?.id && v.ministerio_id === m && v.lider)
-  const podeGerir = (m: unknown) => ['admin', 'secretaria'].includes(String(euPerfil?.papel)) || lidero(m)
+  const podeGerir = (m: unknown) => euPerfil?.papel === 'admin' || lidero(m)
   const negar = { data: null, error: { message: 'Você não organiza este ministério.' } }
   const agora = () => new Date().toISOString()
   if (nome === 'buscar_pessoas_para_ministerio') {
@@ -715,6 +739,58 @@ function executarRpc(nome: string, args: Linha): Resultado {
       .map((p) => ({ pessoa_id: p.id, nome: p.nome }))
     return { data: lista, error: null }
   }
+  if (nome === 'criar_conta') {
+    const ehAdmin = euPerfil?.papel === 'admin'
+    const souLider = banco.ministerio_membros.some((v) => v.lider && v.pessoa_id === minhaPessoa?.id)
+    const erro = (message: string) => ({ data: null, error: { message } })
+    if (!ehAdmin && !souLider) return erro('Somente o administrador ou um líder pode criar contas.')
+    const tipo = String(args.p_tipo)
+    if (!['admin', 'lider', 'servo', 'membro'].includes(tipo)) return erro('Tipo de conta inválido.')
+    if (['admin', 'lider'].includes(tipo) && !ehAdmin) return erro('Somente o administrador cria contas de administrador e de líder.')
+    const nomeNovo = String(args.p_nome ?? '').trim().slice(0, 120)
+    if (nomeNovo.length < 2) return erro('Digite o nome da pessoa.')
+    const email = String(args.p_email ?? '').trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro('Confira o e-mail.')
+    const mins = tipo === 'membro' ? [] : ((args.p_ministerios as string[] | null) ?? []).filter((m) => banco.ministerios.some((x) => x.id === m))
+    if (['servo', 'lider'].includes(tipo) && !mins.length) return erro('Escolha o ministério.')
+    if (!ehAdmin && mins.some((m) => !lidero(m))) return erro('Você só pode cadastrar servos nos ministérios que lidera.')
+    const papel = tipo === 'admin' ? 'admin' : tipo === 'membro' ? 'membro' : 'servo'
+    const conta = banco.perfis.find((x) => x.email === email)
+    if (conta && !ehAdmin) {
+      if (!['membro', 'servo'].includes(String(conta.papel))) return erro('Esta pessoa já tem outro tipo de conta. Fale com o administrador.')
+      if (tipo === 'membro') return erro('Esta pessoa já tem conta no app.')
+    }
+    let p = (conta && banco.pessoas.find((x) => x.perfil_id === conta.id)) || banco.pessoas.find((x) => x.email === email)
+    if (!p) {
+      p = { id: novoId(), nome: nomeNovo, email, whatsapp: String(args.p_whatsapp ?? '').replace(/\D/g, '') || null, perfil_id: conta?.id ?? null, situacao: mins.length ? 'servo' : 'membro', nascimento: null, bairro: null, membro_desde: null, familia_id: null, parentesco: null, visitante_id: null, criado_em: agora() }
+      banco.pessoas.push(p)
+      auditarDemo(banco, 'pessoas', 'insert', null, { id: p.id, nome: p.nome }, true)
+    }
+    const pid = p.id
+    for (const m of mins) {
+      const v = banco.ministerio_membros.find((x) => x.pessoa_id === pid && x.ministerio_id === m)
+      if (v) v.lider = v.lider || tipo === 'lider'
+      else {
+        const novo = { ministerio_id: m, pessoa_id: pid, funcao: null, lider: tipo === 'lider', desde: agora() }
+        banco.ministerio_membros.push(novo)
+        auditarDemo(banco, 'ministerio_membros', 'insert', null, novo)
+      }
+    }
+    papelPeloMinisterio(banco, pid)
+    if (conta) {
+      if (ehAdmin) Object.assign(conta, { papel, ministerios_solicitados: [] })
+      gravarBanco(banco)
+      return { data: 'atualizada', error: null }
+    }
+    const c = banco.convites.find((x) => x.email === email)
+    if (c) {
+      if (!(c.papel === 'admin' && !ehAdmin) && !(c.papel === 'servo' && papel === 'membro')) c.papel = papel
+      c.nome = nomeNovo
+    } else banco.convites.push({ email, papel, nome: nomeNovo, criado_por: eu, criado_em: agora() })
+    auditarDemo(banco, 'convites', 'insert', null, { email, papel })
+    gravarBanco(banco)
+    return { data: 'nova', error: null }
+  }
   if (nome === 'cadastrar_servo') {
     if (!podeGerir(args.p_ministerio)) return negar
     const nomeNovo = String(args.p_nome ?? '').trim()
@@ -725,19 +801,21 @@ function executarRpc(nome: string, args: Linha): Resultado {
       p = { id: novoId(), nome: nomeNovo.slice(0, 120), email, whatsapp: String(args.p_whatsapp ?? '').replace(/\D/g, '') || null, perfil_id: null, situacao: 'membro', nascimento: null, bairro: null, membro_desde: null, familia_id: null, parentesco: null, visitante_id: null, criado_em: agora() }
       banco.pessoas.push(p)
       auditarDemo(banco, 'pessoas', 'insert', null, { id: p.id, nome: p.nome, ministerio_id: args.p_ministerio }, true)
+      conviteDoCadastro(banco, p)
     }
     const pid = p.id
     if (!banco.ministerio_membros.some((v) => v.ministerio_id === args.p_ministerio && v.pessoa_id === pid)) {
       const v = { ministerio_id: args.p_ministerio, pessoa_id: pid, funcao: String(args.p_funcao ?? '').trim() || null, lider: false, desde: agora() }
       banco.ministerio_membros.push(v)
       auditarDemo(banco, 'ministerio_membros', 'insert', null, v)
+      papelPeloMinisterio(banco, pid)
     }
     gravarBanco(banco)
     return { data: pid, error: null }
   }
   if (nome === 'solicitacoes_do_lider') {
     const lista = banco.perfis
-      .filter((pf) => ['pendente', 'servo', 'acolhimento', 'membro'].includes(String(pf.papel)))
+      .filter((pf) => ['pendente', 'servo', 'membro'].includes(String(pf.papel)))
       .map((pf) => ({ perfil_id: pf.id, nome: pf.nome, email: pf.email, telefone: pf.telefone ?? null, foto: pf.foto ?? null, papel: pf.papel, criado_em: pf.criado_em, ministerios: ((pf.ministerios_solicitados as string[]) ?? []).filter(lidero) }))
       .filter((x) => x.ministerios.length > 0)
       .sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))
@@ -748,7 +826,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
     const mins = (args.p_ministerios as string[] | null) ?? []
     if (!alvo) return { data: null, error: { message: 'Conta não encontrada.' } }
     if (!mins.length) return { data: null, error: { message: 'Escolha pelo menos um ministério.' } }
-    if (!['pendente', 'servo', 'acolhimento', 'membro'].includes(String(alvo.papel))) return { data: null, error: { message: 'Esta conta não pode ser aprovada por aqui.' } }
+    if (!['pendente', 'servo', 'membro'].includes(String(alvo.papel))) return { data: null, error: { message: 'Esta conta não pode ser aprovada por aqui.' } }
     for (const m of mins) {
       if (!ehAdmin && !lidero(m)) return negar
       if (!ehAdmin && !((alvo.ministerios_solicitados as string[]) ?? []).includes(m)) return { data: null, error: { message: 'Esta pessoa não pediu para servir neste ministério.' } }
@@ -776,7 +854,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
     return { data: null, error: null }
   }
   if (nome === 'pedir_para_servir') {
-    if (!euPerfil || !['membro', 'servo', 'acolhimento'].includes(String(euPerfil.papel))) return { data: null, error: { message: 'Esta conta não pode fazer este pedido.' } }
+    if (!euPerfil || !['membro', 'servo'].includes(String(euPerfil.papel))) return { data: null, error: { message: 'Esta conta não pode fazer este pedido.' } }
     const ja = banco.ministerio_membros.filter((v) => v.pessoa_id === minhaPessoa?.id).map((v) => v.ministerio_id)
     const novos = ((args.p_ministerios as string[] | null) ?? []).filter((m) => banco.ministerios.some((x) => x.id === m) && !ja.includes(m))
     if (!novos.length) return { data: null, error: { message: 'Escolha pelo menos um ministério em que você ainda não serve.' } }

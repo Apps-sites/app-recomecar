@@ -115,7 +115,7 @@ export function useAuth(): AuthState {
 }
 
 export function ehAutorizado(perfil: Perfil | null): boolean {
-  return !!perfil && ['admin', 'secretaria', 'acolhimento', 'servo', 'membro'].includes(perfil.papel)
+  return !!perfil && ['admin', 'servo', 'membro'].includes(perfil.papel)
 }
 
 /** Nível na área da equipe */
@@ -126,7 +126,7 @@ export type Acessos = {
   nivel: Nivel | null
   /** Vê e acompanha os visitantes */
   visitantes: boolean
-  /** Administração: pessoas, famílias, ministérios, relatórios (pastor e secretaria) */
+  /** Administração: pessoas, ministérios, relatórios (administrador) */
   secretaria: boolean
   /** Vê ministérios (os seus, ou todos na administração) */
   ministerios: boolean
@@ -142,10 +142,11 @@ export type Acessos = {
 
 export function calcularAcessos(perfil: Perfil | null, liderDe: string[]): Acessos {
   const papel = perfil?.papel
-  const secretaria = papel === 'admin' || papel === 'secretaria'
-  const visitantes = secretaria || papel === 'acolhimento'
+  // Quatro tipos de conta: administrador, líder (servo com a estrela), servo e membro
+  const secretaria = papel === 'admin'
+  const visitantes = secretaria
   const lider = liderDe.length > 0
-  const nivel: Nivel | null = secretaria ? 'admin' : lider ? 'lider' : papel === 'servo' || papel === 'acolhimento' ? 'servo' : null
+  const nivel: Nivel | null = secretaria ? 'admin' : lider ? 'lider' : papel === 'servo' ? 'servo' : null
   const equipe = nivel !== null
   return {
     nivel,

@@ -312,7 +312,7 @@ export async function carregarSolicitacoesServo(admin: boolean): Promise<Solicit
   if (admin) {
     const { data } = await supabase.from('perfis').select('*').order('criado_em', { ascending: false })
     return ((data as Perfil[]) ?? [])
-      .filter((p) => ['pendente', 'servo', 'acolhimento', 'membro'].includes(p.papel) && (p.ministerios_solicitados ?? []).length > 0)
+      .filter((p) => ['pendente', 'servo', 'membro'].includes(p.papel) && (p.ministerios_solicitados ?? []).length > 0)
       .map((p) => ({ perfil_id: p.id, nome: p.nome ?? '', email: p.email, telefone: p.telefone ?? null, foto: p.foto ?? null, papel: p.papel, criado_em: p.criado_em, ministerios: p.ministerios_solicitados ?? [] }))
   }
   const { data } = await supabase.rpc('solicitacoes_do_lider')

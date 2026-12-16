@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { Voltar } from '../components/Blocos'
 import logo from '../assets/logo.png'
 import { IGREJA, LOGIN_APPLE, LOGIN_GOOGLE, MODO_DEMO } from '../config'
@@ -14,11 +14,16 @@ function urlDoApp(): string {
 
 export default function Entrar() {
   const { sessao, carregando } = useAuth()
-  const [modo, setModo] = useState<Modo>('entrar')
+  const [params] = useSearchParams()
+  const [modo, setModo] = useState<Modo>(params.get('primeiro') ? 'criar' : 'entrar')
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(() => {
+    const e = sessionStorage.getItem('recomecar-erro-login')
+    sessionStorage.removeItem('recomecar-erro-login')
+    return e ? traduzErro(e) : ''
+  })
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
@@ -60,7 +65,7 @@ export default function Entrar() {
         })
         if (error) setErro(traduzErro(error.message))
         else if (!data.session)
-          setAviso('Conta criada! Enviamos um link para o seu e-mail. Abra o link para confirmar e depois entre aqui.')
+          setAviso('Senha criada! Enviamos um link para o seu e-mail. Abra o link para confirmar e depois entre aqui.')
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: urlDoApp(),
@@ -78,11 +83,11 @@ export default function Entrar() {
       <Voltar para="/" texto="Início" />
       <img src={logo} alt={IGREJA.nome} className="publico-logo" />
       <section className="cartao">
-        <h1>{modo === 'entrar' ? 'Entrar no app' : modo === 'criar' ? 'Criar conta' : 'Recuperar senha'}</h1>
+        <h1>{modo === 'entrar' ? 'Entrar no app' : modo === 'criar' ? 'Primeiro acesso' : 'Recuperar senha'}</h1>
         <p className="suave">
           {modo === 'criar'
-            ? 'Depois de criar a conta, o pastor ou a secretaria libera o seu acesso.'
-            : 'Para membros e equipe da igreja.'}
+            ? 'Sua conta é criada pelo administrador ou pelo líder do seu ministério. Use o mesmo e-mail que eles cadastraram e crie a sua senha, ou entre com o Google.'
+            : 'Para membros e equipe da igreja. A conta é criada pela igreja.'}
         </p>
         {MODO_DEMO && (
           <p className="aviso">Demonstração: qualquer botão entra sem senha, como a pessoa escolhida em "Ver como".</p>
@@ -133,7 +138,7 @@ export default function Entrar() {
           {erro && <p className="erro" role="alert">{erro}</p>}
           {aviso && <p className="aviso" role="status">{aviso}</p>}
           <button className="botao principal grande" disabled={ocupado}>
-            {ocupado ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar conta' : 'Enviar link'}
+            {ocupado ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar minha senha' : 'Enviar link'}
           </button>
         </form>
         <div className="links-modo">
@@ -144,7 +149,7 @@ export default function Entrar() {
           )}
           {modo !== 'criar' && (
             <button className="link" onClick={() => setModo('criar')}>
-              Criar conta
+              Primeiro acesso
             </button>
           )}
           {modo !== 'esqueci' && (

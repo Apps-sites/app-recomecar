@@ -110,9 +110,9 @@ export default function EntrarEquipe() {
           Esqueci a senha
         </Link>
         <div className="eq-entrada-cadastro">
-          <span>Serve em algum ministério e ainda não tem acesso?</span>
-          <Link to="/equipe/cadastro" className="eq-btn eq-btn-suave eq-btn-largo">
-            Cadastrar-me como servo
+          <span>Ainda não tem conta? Peça ao líder do seu ministério ou ao administrador para criar.</span>
+          <Link to="/entrar?primeiro=1" className="eq-btn eq-btn-suave eq-btn-largo">
+            Primeiro acesso
           </Link>
         </div>
       </section>

@@ -117,7 +117,7 @@ export function SemAcessoEquipe() {
   const [escolhidos, setEscolhidos] = useState<string[]>([])
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const podePedir = ['membro', 'servo', 'acolhimento'].includes(perfil?.papel ?? '')
+  const podePedir = ['membro', 'servo'].includes(perfil?.papel ?? '')
 
   useEffect(() => {
     carregarMinisterios().then(setMinisterios)

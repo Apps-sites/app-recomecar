@@ -31,18 +31,20 @@ Normal, Grande ou Muito grande (fica salvo no aparelho).
 
 ## Quem acessa o quê
 
-| Acesso | Pode |
+| Conta | Pode |
 | --- | --- |
-| Administrador (pastor) | Tudo, inclusive autorizar contas e excluir dados (LGPD) |
-| Secretaria | Área do membro + visitantes + pessoas, famílias e ministérios |
-| Acolhimento | Área do membro + visitantes |
-| Membro | Só a área do membro |
-| Líder de ministério | Não é um acesso: quem é marcado como "Líder" em um ministério passa a ver a equipe e os aniversários daquele ministério |
-| Aguardando autorização | Nada, até o administrador autorizar |
+| Administrador | Tudo: cria contas de qualquer tipo, painel, pessoas, ministérios, visitantes e exclusão de dados (LGPD) |
+| Líder de ministério | Servo com a estrela no ministério: escalas, avisos e contas de servos e membros do próprio ministério |
+| Servo | Só acompanha as escalas e os avisos |
+| Membro | Só a área do membro (sem a área da equipe) |
 | Visitante (sem login) | Só enviar o próprio cartão |
 
-Quando alguém autorizado entra pela primeira vez, o app liga a conta ao cadastro que a secretaria já fez
-**com o mesmo e-mail**. Se não houver cadastro, cria um novo com o nome da conta.
+**Ninguém cria a própria conta.** O administrador (qualquer tipo) ou o líder (servos e membros) cria a conta em
+`#/equipe/contas/nova` com o e-mail da pessoa. Ela entra com esse e-mail pelo Google ou em "Primeiro acesso",
+criando uma senha. E-mail que a igreja não cadastrou é recusado pelo banco (migrações `0010` e `0011`).
+Cadastrar uma pessoa com e-mail (em Pessoas ou no ministério) também libera a entrada dela.
+Entrar num ministério torna a conta servo; sair de todos, membro.
+
 
 A primeira conta criada no app vira administrador automaticamente. As outras ficam aguardando liberação, a não ser que tenham sido convidadas pela tela **Acessos ao app**.
 
@@ -102,8 +104,7 @@ Mudanças no banco de dados entram como um novo arquivo em `supabase/migrations/
 
 Identidade própria (verde petróleo e turquesa), só dentro de `/equipe` — o restante do app não muda.
 
-- **Níveis de acesso:** Administrador (pastor/secretaria), Líder de ministério (marcado com estrela no ministério) e Servo. Cada nível tem seu painel e sua barra de navegação.
-- **Cadastro de servos:** `#/equipe/cadastro` — nome, e-mail, telefone, senha, foto opcional e vários ministérios (lista vem do banco). A conta nasce aguardando aprovação; o papel nunca vem do formulário.
+- **Níveis de acesso:** Administrador, Líder de ministério (marcado com estrela no ministério) e Servo. Cada nível tem seu painel e sua barra de navegação.
 - **Aprovação:** `Solicitações` — o administrador aprova ou recusa, ajusta ministérios e define lideranças (`definir_acesso`, só admin).
 - **Escalas, comunicados, agenda, relatórios, registro de alterações** e pedidos dos líderes.
 - **Segurança no banco:** migração `supabase/migrations/0004_area_equipe.sql` (RLS por ministério, gatilhos de proteção e auditoria). O cadastro deixou de transformar o primeiro usuário em administrador: o papel de admin vem só do convite.
@@ -111,7 +112,7 @@ Identidade própria (verde petróleo e turquesa), só dentro de `/equipe` — o 
 ### Três níveis de conta (líder cadastra servos)
 
 - **Administrador** (poucas pessoas): visão geral e controle de tudo. Só ele dá acesso de líder ou de administrador.
-- **Líder**: nos ministérios que lidera, aprova quem se cadastrou escolhendo o ministério dele, inclui pessoas já cadastradas, cadastra servos novos, tira servos (não líderes), muda funções e monta escalas. Migração `0005_lider_cadastra_servos.sql`.
+- **Líder**: nos ministérios que lidera, aprova quem pediu para servir, inclui pessoas já cadastradas, cadastra servos novos, tira servos (não líderes), muda funções e monta escalas. Migração `0005_lider_cadastra_servos.sql`.
 - **Servo**: acompanha escalas (confirma ou avisa que não pode), comunicados, agenda e o próprio perfil.
 
 ### Visual dark premium (área da equipe)

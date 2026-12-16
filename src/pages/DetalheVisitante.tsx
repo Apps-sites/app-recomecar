@@ -40,7 +40,7 @@ export default function DetalheVisitante() {
     const [rv, rc, rp] = await Promise.all([
       supabase.from('visitantes').select('*').eq('id', id).maybeSingle(),
       supabase.from('contatos').select('*').eq('visitante_id', id).order('criado_em', { ascending: false }),
-      supabase.from('perfis').select('*').in('papel', ['admin', 'secretaria', 'acolhimento']).order('nome'),
+      supabase.from('perfis').select('*').eq('papel', 'admin').order('nome'),
     ])
     if (rv.error) setErro(traduzErro(rv.error.message))
     setV((rv.data as Visitante | null) ?? null)

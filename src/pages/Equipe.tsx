@@ -1,30 +1,20 @@
-import { Inbox } from 'lucide-react'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Inbox, UserPlus } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cabecalho } from '../components/equipe/ui'
 import { useAuth } from '../lib/auth'
 import { avisarPedidosMudaram } from '../lib/pedidos'
 import { aguardaEquipe, NOMES_PAPEL, supabase, traduzErro, type Papel, type Perfil } from '../lib/supabase'
 
-type PapelEquipe = 'servo' | 'membro' | 'acolhimento' | 'secretaria' | 'admin'
-type Convite = { email: string; papel: PapelEquipe; criado_em: string }
+type PapelEquipe = 'admin' | 'servo' | 'membro'
+type Convite = { email: string; nome: string | null; papel: PapelEquipe; criado_em: string }
 
-const PAPEIS_EQUIPE: PapelEquipe[] = ['servo', 'membro', 'acolhimento', 'secretaria', 'admin']
-
-const DESCRICAO: Record<PapelEquipe, string> = {
-  servo: 'Área da equipe como servo: escalas, comunicados e os próprios ministérios.',
-  membro: 'Vê só a área do membro: os próprios dados, a família e os ministérios. Se for líder de um ministério, vê também a equipe dele.',
-  acolhimento: 'Área do membro + acompanha os visitantes.',
-  secretaria: 'Área do membro + visitantes + cadastra pessoas, famílias e ministérios.',
-  admin: 'Acesso total, inclusive autorizar contas.',
-}
+const PAPEIS_EQUIPE: PapelEquipe[] = ['admin', 'servo', 'membro']
 
 export default function Equipe() {
   const { perfil: eu } = useAuth()
   const [perfis, setPerfis] = useState<Perfil[]>([])
   const [convites, setConvites] = useState<Convite[]>([])
-  const [email, setEmail] = useState('')
-  const [papel, setPapel] = useState<PapelEquipe>('servo')
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
 
@@ -49,21 +39,14 @@ export default function Equipe() {
       if (admins <= 1) return setErro('Você é o único administrador. Autorize outro administrador antes de mudar o seu acesso.')
       if (!confirm('Você vai tirar o seu próprio acesso de administrador. Continuar?')) return
     }
-    const { error } = await supabase.from('perfis').update({ papel: novo }).eq('id', p.id)
+    // Membro sai dos ministérios (membro não tem área da equipe)
+    const { error } =
+      novo === 'membro'
+        ? await supabase.rpc('definir_acesso', { p_perfil: p.id, p_papel: 'membro', p_ministerios: [], p_lider_de: [] })
+        : await supabase.from('perfis').update({ papel: novo }).eq('id', p.id)
     if (error) return setErro(traduzErro(error.message))
     if (mensagem) setAviso(mensagem)
     avisarPedidosMudaram()
-    carregar()
-  }
-
-  async function convidar(e: FormEvent) {
-    e.preventDefault()
-    setErro('')
-    setAviso('')
-    const { error } = await supabase.from('convites').insert({ email: email.trim().toLowerCase(), papel })
-    if (error) return setErro(traduzErro(error.message))
-    setAviso(`Convite registrado. Quando ${email.trim()} criar a conta, já entra como ${NOMES_PAPEL[papel]}.`)
-    setEmail('')
     carregar()
   }
 
@@ -73,7 +56,7 @@ export default function Equipe() {
   }
 
   const pendentes = perfis.filter(aguardaEquipe)
-  const ordemPapel: Record<string, number> = { admin: 0, secretaria: 1, acolhimento: 2, servo: 3, membro: 4 }
+  const ordemPapel: Record<string, number> = { admin: 0, servo: 1, membro: 2 }
   const equipe = perfis
     .filter((p) => p.papel in ordemPapel)
     .sort((a, b) => ordemPapel[a.papel] - ordemPapel[b.papel] || (a.nome || '').localeCompare(b.nome || ''))
@@ -84,8 +67,11 @@ export default function Equipe() {
       <Cabecalho
         titulo="Permissões"
         voltar="/equipe/admin"
-        subtitulo="Quem pode entrar no app e o nível de cada pessoa. Ministérios e lideranças ficam em Servos e líderes."
+        subtitulo="Quem pode entrar no app e o tipo de conta de cada pessoa. Ministérios e lideranças ficam em Servos e líderes."
       />
+      <Link to="/equipe/contas/nova" className="eq-btn eq-btn-principal eq-btn-largo">
+        <UserPlus size={20} aria-hidden="true" /> Criar conta
+      </Link>
       {aviso && <p className="aviso bloco-aviso">{aviso}</p>}
       {erro && <p className="erro bloco-aviso">{erro}</p>}
 
@@ -122,28 +108,19 @@ export default function Equipe() {
         </ul>
       </section>
 
-      <section className="painel-bloco">
-        <h2>Convidar alguém</h2>
-        <p className="suave">Quem criar a conta com este e-mail já entra autorizado, sem precisar de aprovação.</p>
-        <form onSubmit={convidar} className="form-convite">
-          <input type="email" placeholder="email@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <select value={papel} onChange={(e) => setPapel(e.target.value as PapelEquipe)}>
-            {PAPEIS_EQUIPE.map((x) => (
-              <option key={x} value={x}>
-                {NOMES_PAPEL[x]}
-              </option>
-            ))}
-          </select>
-          <button className="botao principal">Convidar</button>
-        </form>
-        <p className="suave pequeno">{DESCRICAO[papel]}</p>
-        {convites.length > 0 && (
+      {convites.length > 0 && (
+        <section className="painel-bloco">
+          <h2>Contas criadas que ainda não entraram</h2>
+          <p className="suave">A pessoa entra com este e-mail pelo Google ou em "Primeiro acesso", criando uma senha.</p>
           <ul className="lista-equipe">
             {convites.map((c) => (
               <li key={c.email}>
                 <div>
-                  <strong>{c.email}</strong>
-                  <span className="suave">{NOMES_PAPEL[c.papel]} · ainda não criou a conta</span>
+                  <strong>{c.nome || c.email}</strong>
+                  <span className="suave">
+                    {c.nome ? `${c.email} · ` : ''}
+                    {NOMES_PAPEL[c.papel]}
+                  </span>
                 </div>
                 <button className="link" onClick={() => removerConvite(c)}>
                   Cancelar
@@ -151,8 +128,8 @@ export default function Equipe() {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       {recusados.length > 0 && (
         <section className="painel-bloco">

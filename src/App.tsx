@@ -27,7 +27,7 @@ import Pessoas from './pages/equipe/Pessoas'
 import Administracao from './pages/equipe/Administracao'
 import Agenda from './pages/equipe/Agenda'
 import { AguardandoEquipe, SemAcessoEquipe } from './pages/equipe/Aguardando'
-import CadastroServo from './pages/equipe/CadastroServo'
+import CriarConta from './pages/equipe/CriarConta'
 import Comunicados from './pages/equipe/Comunicados'
 import EntrarEquipe, { CHAVE_IR_PARA } from './pages/equipe/EntrarEquipe'
 import Escala from './pages/equipe/Escala'
@@ -68,7 +68,7 @@ function AguardandoLiberacao() {
     <main className="publico">
       <section className="cartao">
         <h1>Quase lá{primeiro}!</h1>
-        <p>Sua conta foi criada. Agora o pastor ou a secretaria precisa autorizar o seu acesso ao app.</p>
+        <p>Sua conta foi criada. Agora o administrador precisa liberar o seu acesso ao app.</p>
         <p className="suave">Assim que autorizarem, toque em "Verificar de novo".</p>
         <button className="botao principal grande" onClick={recarregarPerfil}>
           Verificar de novo
@@ -147,7 +147,7 @@ export default function App() {
           <Route path="/membro/ministerios" element={<SoAutorizado><MeusMinisterios /></SoAutorizado>} />
           {/* Área da equipe */}
           <Route path="/equipe/entrar" element={<EntrarEquipe />} />
-          <Route path="/equipe/cadastro" element={<CadastroServo />} />
+          <Route path="/equipe/cadastro" element={<Navigate to="/equipe/entrar" replace />} />
           <Route
             element={
               <SoEquipe>
@@ -177,6 +177,7 @@ export default function App() {
             <Route path="/equipe/admin" element={<Exige acesso="secretaria"><Administracao /></Exige>} />
             <Route path="/equipe/servos" element={<Exige acesso="secretaria"><Servos /></Exige>} />
             <Route path="/equipe/relatorios" element={<Exige acesso="secretaria"><Relatorios /></Exige>} />
+            <Route path="/equipe/contas/nova" element={<Exige acesso="gerir"><CriarConta /></Exige>} />
             <Route path="/equipe/solicitacoes" element={<Exige acesso="gerir"><Solicitacoes /></Exige>} />
             <Route path="/equipe/registro" element={<Exige acesso="admin"><Registro /></Exige>} />
             <Route path="/equipe/acessos" element={<Exige acesso="admin"><Equipe /></Exige>} />

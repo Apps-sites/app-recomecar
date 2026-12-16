@@ -13,7 +13,7 @@ import { semAcento } from './Pessoas'
 type Linha = { chave: string; nome: string; pessoa?: Pessoa; perfil?: Perfil; vinculos: MembroMinisterio[] }
 type Filtro = 'todos' | 'lideres' | 'servos' | 'sem-ministerio'
 
-const PAPEIS_EQUIPE = ['admin', 'secretaria', 'acolhimento', 'servo']
+const PAPEIS_EQUIPE = ['admin', 'servo']
 
 export default function Servos() {
   const acessos = useAcessos()

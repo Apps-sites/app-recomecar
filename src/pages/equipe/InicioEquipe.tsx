@@ -367,6 +367,7 @@ function PainelLider() {
               </span>
             </Link>
           ))}
+          <Modulo para="/equipe/contas/nova" icone={UserPlus} titulo="Criar conta" texto="Servos e membros" />
           <Modulo para="/equipe/aniversarios" icone={Cake} titulo="Aniversários da equipe" />
           {acessos.visitantes && <Modulo para="/equipe/visitantes" icone={HandHeart} titulo="Visitantes" />}
         </div>
@@ -551,7 +552,8 @@ export function ModulosAdmin({ solicitacoes = 0, visitantes = 0, compacto = fals
       <Modulo para="/equipe/aniversarios" icone={Cake} titulo="Aniversários" texto="Do mês e da semana" />
       <Modulo para="/equipe/qrcode" icone={QrCode} titulo="QR Code da recepção" texto="Para imprimir" />
       {acessos.admin && <Modulo para="/equipe/solicitacoes" icone={Inbox} titulo="Solicitações" texto="Acessos e pedidos" contador={solicitacoes} />}
-      {acessos.admin && <Modulo para="/equipe/acessos" icone={ShieldCheck} titulo="Permissões" texto="Convites e níveis" />}
+      {acessos.admin && <Modulo para="/equipe/contas/nova" icone={UserPlus} titulo="Criar conta" texto="Todos os tipos" />}
+      {acessos.admin && <Modulo para="/equipe/acessos" icone={ShieldCheck} titulo="Permissões" texto="Contas e tipos" />}
     </div>
   )
 }
