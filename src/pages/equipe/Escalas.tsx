@@ -4,11 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CartaoEscala } from '../../components/equipe/cartoes'
 import { Cabecalho, Carregando, Vazio } from '../../components/equipe/ui'
 import { useAcessos, useAuth } from '../../lib/auth'
-import { carregarEscalas, carregarIntegrantes, carregarMinisterios, corMinisterio, dataAmigavel, dataLocal, giroMinisterio, hojeISO, horaCurta, isoDe } from '../../lib/equipe'
+import { carregarEscalas, carregarIntegrantes, carregarIntegrantesVisiveis, carregarMinisterios, corMinisterio, dataAmigavel, dataLocal, giroMinisterio, hojeISO, horaCurta, isoDe, nomeDoMes } from '../../lib/equipe'
 import type { Escala, Integrante, Ministerio } from '../../lib/supabase'
 
-type Aba = 'minhas' | 'equipe' | 'anteriores'
-type Visao = 'lista' | 'semana' | 'mes'
+type Aba = 'minhas' | 'equipe'
+type Visao = 'lista' | 'semana' | 'calendario'
 
 const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -22,6 +22,9 @@ function periodo(visao: Visao, ref: string): { inicio: string; fim: string; dias
   if (visao === 'semana') {
     ini = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay())
     fim = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + 6)
+  } else if (visao === 'lista') {
+    ini = new Date(d.getFullYear(), d.getMonth(), 1)
+    fim = new Date(d.getFullYear(), d.getMonth() + 1, 0)
   } else {
     const primeiro = new Date(d.getFullYear(), d.getMonth(), 1)
     const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0)
@@ -44,36 +47,35 @@ export default function Escalas() {
   const { pessoa, servoDe, liderDe } = useAuth()
   const acessos = useAcessos()
   const [params, setParams] = useSearchParams()
-  const aba = (params.get('aba') as Aba) || (acessos.gerir ? 'equipe' : 'minhas')
+  const aba: Aba = acessos.gerir && params.get('aba') !== 'minhas' ? 'equipe' : 'minhas'
   const filtro = params.get('ministerio') ?? ''
-  const visao: Visao = aba === 'anteriores' ? 'lista' : ((params.get('visao') as Visao) || 'lista')
+  const pedida = params.get('visao')
+  const visao: Visao = pedida === 'semana' ? 'semana' : pedida === 'calendario' || pedida === 'mes' ? 'calendario' : 'lista'
   const ref = params.get('ref') ?? hojeISO()
   const [diaEscolhido, setDiaEscolhido] = useState<string | null>(null)
-  const per = useMemo(() => (visao === 'lista' ? null : periodo(visao, ref)), [visao, ref])
+  const per = useMemo(() => periodo(visao, ref), [visao, ref])
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [escalas, setEscalas] = useState<Escala[] | null>(null)
   const [integrantes, setIntegrantes] = useState<Integrante[]>([])
+  const [nomes, setNomes] = useState<Record<string, string>>({})
   const ctx = useMemo(() => ({ acessos, servoDe, liderDe }), [acessos, servoDe, liderDe])
 
   useEffect(() => {
     let vivo = true
     setEscalas(null)
     ;(async () => {
-      const passadas = aba === 'anteriores'
-      const [m, e] = await Promise.all([
-        carregarMinisterios(),
-        passadas ? carregarEscalas(ctx, hojeISO(-90), hojeISO(-1)) : per ? carregarEscalas(ctx, per.inicio, per.fim) : carregarEscalas(ctx, hojeISO()),
-      ])
+      const [m, e, eq] = await Promise.all([carregarMinisterios(), carregarEscalas(ctx, per.inicio, per.fim), carregarIntegrantesVisiveis()])
       const i = await carregarIntegrantes(e.map((x) => x.id))
       if (!vivo) return
       setMinisterios(m)
-      setEscalas(passadas ? e.reverse() : e)
+      setEscalas(e)
       setIntegrantes(i)
+      setNomes(Object.fromEntries(eq.map((x) => [x.pessoa_id, x.nome])))
     })()
     return () => {
       vivo = false
     }
-  }, [aba, ctx, per])
+  }, [ctx, per])
 
   const visiveis = useMemo(() => {
     let lista = escalas ?? []
@@ -105,18 +107,19 @@ export default function Escalas() {
   const abas: { id: Aba; nome: string }[] = [
     ...(acessos.gerir ? [{ id: 'equipe' as Aba, nome: acessos.secretaria ? 'Todas' : 'Da minha equipe' }] : []),
     { id: 'minhas', nome: 'Minhas' },
-    { id: 'anteriores', nome: 'Anteriores' },
   ]
 
   const minM = (id: string) => ministerios.find((m) => m.id === id)
   const doDia = (dia: string) => visiveis.filter((e) => e.data === dia)
   const mesRef = dataLocal(ref).getMonth()
-  const tituloPeriodo = !per
-    ? ''
-    : visao === 'mes'
-      ? `${MESES_LONGOS[mesRef].replace(/^./, (c) => c.toUpperCase())} de ${dataLocal(ref).getFullYear()}`
+  const tituloPeriodo =
+    visao !== 'semana'
+      ? nomeDoMes(ref)
       : `${dataLocal(per.inicio).getDate()} de ${MESES_LONGOS[dataLocal(per.inicio).getMonth()].slice(0, 3)} a ${dataLocal(per.fim).getDate()} de ${MESES_LONGOS[dataLocal(per.fim).getMonth()].slice(0, 3)}`
   const diaAberto = diaEscolhido && per?.dias.includes(diaEscolhido) ? diaEscolhido : (per?.dias.find((d) => d >= hojeISO() && doDia(d).length) ?? null)
+
+  const nomeMes = MESES_LONGOS[mesRef]
+  const linkMes = `/equipe/escalas/mes?mes=${ref.slice(0, 7)}${filtro ? `&ministerio=${filtro}` : ''}`
 
   function navegar(passo: number) {
     const p = new URLSearchParams(params)
@@ -133,6 +136,11 @@ export default function Escalas() {
       integrantes={integrantes.filter((i) => i.escala_id === e.id)}
       eu={integrantes.find((i) => i.escala_id === e.id && i.pessoa_id === pessoa?.id)}
       resumo={aba !== 'minhas' && giroMinisterio(e.ministerio_id, ctx)}
+      equipe={integrantes
+        .filter((i) => i.escala_id === e.id)
+        .map((i) => (nomes[i.pessoa_id] ?? '').split(' ')[0])
+        .filter(Boolean)
+        .join(', ')}
     />
   )
 
@@ -143,34 +151,34 @@ export default function Escalas() {
         subtitulo={acessos.gerir ? 'Monte as escalas e acompanhe as confirmações.' : 'Confirme sua presença ou avise se não puder.'}
         acao={
           acessos.gerir && (
-            <Link to={`/equipe/escalas/nova${filtro ? `?ministerio=${filtro}` : ''}`} className="eq-btn eq-btn-principal">
-              <Plus size={18} aria-hidden="true" /> Nova escala
+            <Link to={linkMes} className="eq-btn eq-btn-principal">
+              <Plus size={18} aria-hidden="true" /> Escala do mês
             </Link>
           )
         }
       />
-      <div className="eq-abas-internas" role="tablist">
-        {abas.map((a) => (
-          <button key={a.id} role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'ativo' : ''} onClick={() => mudar('aba', a.id)}>
-            {a.nome}
-          </button>
-        ))}
-      </div>
-      {aba !== 'anteriores' && (
-        <div className="eq-visoes" role="group" aria-label="Forma de ver">
-          {(
-            [
-              ['lista', 'Lista', List],
-              ['semana', 'Semana', CalendarRange],
-              ['mes', 'Mês', CalendarDays],
-            ] as const
-          ).map(([id, nome, Icone]) => (
-            <button key={id} className={visao === id ? 'ativo' : ''} aria-pressed={visao === id} onClick={() => mudar('visao', id === 'lista' ? '' : id)}>
-              <Icone size={16} aria-hidden="true" /> {nome}
+      {abas.length > 1 && (
+        <div className="eq-abas-internas" role="tablist">
+          {abas.map((a) => (
+            <button key={a.id} role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'ativo' : ''} onClick={() => mudar('aba', a.id)}>
+              {a.nome}
             </button>
           ))}
         </div>
       )}
+      <div className="eq-visoes" role="group" aria-label="Forma de ver">
+        {(
+          [
+            ['lista', 'Mês', List],
+            ['semana', 'Semana', CalendarRange],
+            ['calendario', 'Calendário', CalendarDays],
+          ] as const
+        ).map(([id, nome, Icone]) => (
+          <button key={id} className={visao === id ? 'ativo' : ''} aria-pressed={visao === id} onClick={() => mudar('visao', id === 'lista' ? '' : id)}>
+            <Icone size={16} aria-hidden="true" /> {nome}
+          </button>
+        ))}
+      </div>
       {opcoesMinisterio.length > 1 && (
         <label className="eq-filtro">
           <span>Ministério</span>
@@ -185,24 +193,22 @@ export default function Escalas() {
         </label>
       )}
 
-      {per && (
-        <div className="eq-periodo">
-          <button className="eq-btn-icone" onClick={() => navegar(-1)} aria-label={visao === 'mes' ? 'Mês anterior' : 'Semana anterior'}>
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-          <strong>{tituloPeriodo}</strong>
-          <button className="eq-btn eq-btn-suave eq-btn-p" onClick={() => navegar(0)}>
-            Hoje
-          </button>
-          <button className="eq-btn-icone" onClick={() => navegar(1)} aria-label={visao === 'mes' ? 'Próximo mês' : 'Próxima semana'}>
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <div className="eq-periodo">
+        <button className="eq-btn-icone" onClick={() => navegar(-1)} aria-label={visao !== 'semana' ? 'Mês anterior' : 'Semana anterior'}>
+          <ChevronLeft size={20} aria-hidden="true" />
+        </button>
+        <strong>{tituloPeriodo}</strong>
+        <button className="eq-btn eq-btn-suave eq-btn-p" onClick={() => navegar(0)}>
+          {visao === 'semana' ? 'Hoje' : 'Este mês'}
+        </button>
+        <button className="eq-btn-icone" onClick={() => navegar(1)} aria-label={visao !== 'semana' ? 'Próximo mês' : 'Próxima semana'}>
+          <ChevronRight size={20} aria-hidden="true" />
+        </button>
+      </div>
 
       {!escalas ? (
         <Carregando />
-      ) : visao === 'mes' && per ? (
+      ) : visao === 'calendario' ? (
         <>
           <div className="eq-cartao eq-mes" role="grid" aria-label={tituloPeriodo}>
             {DIAS_CURTOS.map((d, i) => (
@@ -235,7 +241,7 @@ export default function Escalas() {
             )}
           </section>
         </>
-      ) : visao === 'semana' && per ? (
+      ) : visao === 'semana' ? (
         <ol className="eq-semana">
           {per.dias.map((dia) => {
             const itens = doDia(dia)
@@ -274,7 +280,13 @@ export default function Escalas() {
         </ol>
       ) : grupos.length === 0 ? (
         <Vazio icone={ClipboardList}>
-          {aba === 'minhas' ? 'Você não está escalado(a) nos próximos dias.' : aba === 'anteriores' ? 'Nenhuma escala nos últimos 90 dias.' : 'Nenhuma escala marcada.'}
+          {aba === 'minhas' ? `Você não está escalado(a) em ${nomeMes}.` : `Nenhuma escala em ${nomeMes}.`}
+          {acessos.gerir && aba === 'equipe' && (
+            <>
+              {' '}
+              <Link to={linkMes}>Montar a escala de {nomeMes}</Link>
+            </>
+          )}
         </Vazio>
       ) : (
         grupos.map((g) => (
@@ -283,6 +295,11 @@ export default function Escalas() {
             <div className="eq-lista">{g.itens.map(cartao)}</div>
           </section>
         ))
+      )}
+      {acessos.gerir && (
+        <p className="eq-suave eq-centro">
+          Precisa de uma data fora da escala do mês? <Link to={`/equipe/escalas/nova${filtro ? `?ministerio=${filtro}` : ''}`}>Criar escala avulsa</Link>
+        </p>
       )}
     </div>
   )

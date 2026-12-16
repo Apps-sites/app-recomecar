@@ -14,6 +14,8 @@ export function CartaoEscala(props: {
   eu?: Integrante
   /** Mostra a barra de confirmações (para quem organiza) */
   resumo?: boolean
+  /** Primeiros nomes de quem serve ("Ana, Carlos, Joana") */
+  equipe?: string
 }) {
   const { escala: e, ministerio: m, integrantes, eu } = props
   const confirmados = integrantes.filter((i) => i.status === 'confirmado').length
@@ -34,6 +36,7 @@ export function CartaoEscala(props: {
             <MapPin size={14} aria-hidden="true" /> {e.local}
           </span>
         </span>
+        {props.equipe && <span className="eq-escala-equipe">Equipe: {props.equipe}</span>}
         {eu && (
           <span className="eq-escala-eu">
             <Selo status={eu.status} />

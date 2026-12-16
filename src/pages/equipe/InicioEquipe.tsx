@@ -315,8 +315,8 @@ function PainelLider() {
         <Indicador icone={Bell} valor={indisponiveis} rotulo="Indisponíveis" destaque={indisponiveis > 0} para="/equipe/escalas" />
       </div>
       <div className="eq-atalhos">
-        <Link to="/equipe/escalas/nova" className="eq-atalho">
-          <CalendarPlus size={22} aria-hidden="true" /> Nova escala
+        <Link to="/equipe/escalas/mes" className="eq-atalho">
+          <CalendarPlus size={22} aria-hidden="true" /> Escala do mês
         </Link>
         <Link to="/equipe/comunicados?novo=1" className="eq-atalho">
           <Megaphone size={22} aria-hidden="true" /> Novo comunicado
@@ -340,7 +340,7 @@ function PainelLider() {
       <Secao titulo="Escalas da minha equipe" para="/equipe/escalas">
         {escalasEquipe.length === 0 ? (
           <Vazio icone={ClipboardList}>
-            Nenhuma escala marcada. <Link to="/equipe/escalas/nova">Criar a primeira</Link>
+            Nenhuma escala marcada. <Link to="/equipe/escalas/mes">Montar a escala do mês</Link>
           </Vazio>
         ) : (
           <div className="eq-lista">

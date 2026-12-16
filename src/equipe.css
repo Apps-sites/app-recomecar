@@ -3374,3 +3374,69 @@ html[data-letra='enorme'] .eq-modulos-grade {
   font-size: 1.05rem;
   line-height: 1.2;
 }
+
+/* Escala do mês */
+.eq-mes-vagas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.eq-mes-vagas > li {
+  min-width: 0;
+}
+.eq-vaga {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem 0.9rem;
+  border-left: 3px solid var(--eq-linha-forte);
+}
+.eq-vaga.preenchida {
+  border-left-color: var(--eq-turquesa);
+}
+.eq-vaga-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.eq-vaga-topo strong {
+  font-size: 1.02rem;
+}
+.eq-chip.ativo small {
+  color: rgb(255 255 255 / 75%);
+}
+.eq-vaga-funcoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.eq-vaga-funcoes li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eq-vaga-funcoes .eq-select-mini {
+  flex: none;
+  max-width: 55%;
+}
+.eq-vaga-funcoes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+}
+.eq-escala-equipe {
+  font-size: 0.86rem;
+  color: var(--eq-suave);
+}
+.eq-acoes-escala {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

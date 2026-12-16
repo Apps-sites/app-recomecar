@@ -139,7 +139,7 @@ export default function EscalaForm() {
   return (
     <div className="eq-pagina eq-estreita">
       <Cabecalho
-        titulo={editando ? 'Editar escala' : 'Nova escala'}
+        titulo={editando ? 'Editar escala' : 'Escala avulsa'}
         voltar={editando ? `/equipe/escalas/${id}` : '/equipe/escalas'}
         subtitulo={editando ? 'Se mudar data, horário ou local, todos precisarão confirmar de novo.' : undefined}
       />

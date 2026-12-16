@@ -32,6 +32,7 @@ import Comunicados from './pages/equipe/Comunicados'
 import EntrarEquipe, { CHAVE_IR_PARA } from './pages/equipe/EntrarEquipe'
 import Escala from './pages/equipe/Escala'
 import EscalaForm from './pages/equipe/EscalaForm'
+import EscalaMes from './pages/equipe/EscalaMes'
 import Escalas from './pages/equipe/Escalas'
 import MinisterioForm from './pages/equipe/MinisterioForm'
 import Notificacoes from './pages/equipe/Notificacoes'
@@ -158,6 +159,7 @@ export default function App() {
             <Route path="/equipe" element={<InicioEquipe />} />
             <Route path="/equipe/escalas" element={<Escalas />} />
             <Route path="/equipe/escalas/nova" element={<Exige acesso="gerir"><EscalaForm /></Exige>} />
+            <Route path="/equipe/escalas/mes" element={<Exige acesso="gerir"><EscalaMes /></Exige>} />
             <Route path="/equipe/escalas/:id" element={<Escala />} />
             <Route path="/equipe/escalas/:id/editar" element={<Exige acesso="gerir"><EscalaForm /></Exige>} />
             <Route path="/equipe/comunicados" element={<Comunicados />} />

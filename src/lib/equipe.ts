@@ -113,6 +113,13 @@ export function isoDe(d: Date): string {
 }
 export { dataLocal }
 
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+/** "2027-01" → "Janeiro de 2027" */
+export function nomeDoMes(mes: string): string {
+  const d = dataLocal(`${mes.slice(0, 7)}-01`)
+  return `${MESES_LONGOS[d.getMonth()].replace(/^./, (c) => c.toUpperCase())} de ${d.getFullYear()}`
+}
+
 /** "Hoje", "Amanhã", "domingo, 20 de dez" */
 export function dataAmigavel(iso: string): string {
   if (iso === hojeISO()) return 'Hoje'

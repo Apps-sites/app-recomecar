@@ -183,8 +183,8 @@ export default function Ministerio() {
 
       {gerir && (
         <div className="eq-atalhos">
-          <Link to={`/equipe/escalas/nova?ministerio=${ministerio.id}`} className="eq-atalho">
-            <CalendarPlus size={20} aria-hidden="true" /> Nova escala
+          <Link to={`/equipe/escalas/mes?ministerio=${ministerio.id}`} className="eq-atalho">
+            <CalendarPlus size={20} aria-hidden="true" /> Escala do mês
           </Link>
           <Link to={`/equipe/comunicados?novo=1&ministerio=${ministerio.id}`} className="eq-atalho">
             <Megaphone size={20} aria-hidden="true" /> Comunicado
@@ -330,7 +330,7 @@ export default function Ministerio() {
         (escalas.length === 0 ? (
           <Vazio icone={ClipboardList}>
             Nenhuma escala marcada.{' '}
-            {gerir && <Link to={`/equipe/escalas/nova?ministerio=${ministerio.id}`}>Criar escala</Link>}
+            {gerir && <Link to={`/equipe/escalas/mes?ministerio=${ministerio.id}`}>Montar a escala do mês</Link>}
           </Vazio>
         ) : (
           <div className="eq-lista">
