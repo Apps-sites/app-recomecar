@@ -12,7 +12,7 @@ type Tabela =
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v6'
+const CHAVE_BANCO = 'recomecar-demo-banco-v7'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -49,8 +49,8 @@ function dadosIniciais(): Banco {
     { id: 'demo-ricardo', nome: 'Ricardo Alves', email: 'ricardo@exemplo.com', papel: 'membro', criado_em: atras(25) },
     { id: 'demo-lourdes', nome: 'Lourdes Mendes', email: 'lourdes@exemplo.com', papel: 'membro', criado_em: atras(20) },
     { id: 'demo-mateus', nome: 'Mateus Pereira', email: 'mateus@exemplo.com', papel: 'servo', telefone: '(31) 90000-0034', criado_em: atras(15) },
-    { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'membro', telefone: '(31) 90000-0091', ministerios_solicitados: ['min-7', 'min-1'], criado_em: atras(1) },
-    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'membro', telefone: '(31) 90000-0092', ministerios_solicitados: ['min-5', 'min-8', 'min-9'], criado_em: atras(0, 3) },
+    { id: 'demo-marcos', nome: 'Marcos Vinícius', email: 'marcos@exemplo.com', papel: 'membro', telefone: '(31) 90000-0091', ministerios_solicitados: ['min-5', 'min-1'], criado_em: atras(1) },
+    { id: 'demo-fernanda', nome: 'Fernanda Lopes', email: 'fernanda@exemplo.com', papel: 'membro', telefone: '(31) 90000-0092', ministerios_solicitados: ['min-4', 'min-6', 'min-7'], criado_em: atras(0, 3) },
   ].map((p) => ({ foto: null, telefone: null, ministerios_solicitados: [], ...p }))
   const v = (dados: Linha): Linha => ({
     id: novoId(),
@@ -99,20 +99,13 @@ function nasc(dias: number, idade: number): string {
 }
 
 const MINISTERIOS: [string, string, string, string[]][] = [
-  ['🎵', 'Louvor e adoração', 'Conduz a igreja na adoração com música nos cultos.', ['Ministro(a) de louvor', 'Vocal', 'Violão', 'Guitarra', 'Baixo', 'Teclado', 'Bateria', 'Som']],
+  ['🎵', 'Louvor', 'Conduz a igreja na adoração com música nos cultos.', ['Ministro(a) de louvor', 'Vocal', 'Violão', 'Guitarra', 'Baixo', 'Teclado', 'Bateria']],
   ['🤝', 'Diaconia', 'Serve a igreja na organização dos cultos, da ceia e no cuidado prático.', ['Diácono', 'Diaconisa', 'Auxiliar']],
-  ['🙏', 'Intercessão', 'Ora pela igreja, pelas famílias e pelos pedidos de oração.', ['Intercessor(a)']],
   ['🔥', 'Jovens', 'Encontros, discipulado e comunhão da juventude.', ['Coordenação', 'Auxiliar', 'Participante']],
   ['🧸', 'Ministério infantil', 'Ensina a Palavra às crianças durante os cultos.', ['Professor(a)', 'Auxiliar', 'Berçário']],
-  ['🌍', 'Evangelismo e missões', 'Leva o evangelho ao bairro e apoia missões.', ['Evangelista', 'Apoio']],
-  ['📷', 'Mídia e comunicação', 'Projeção, fotos, transmissão e redes sociais.', ['Projeção', 'Fotografia', 'Transmissão', 'Redes sociais']],
-  ['🌷', 'Mulheres', 'Encontros, oração e cuidado entre as irmãs.', ['Coordenação', 'Participante']],
-  ['👋', 'Recepção e acolhimento', 'Recebe quem chega e cuida dos visitantes.', ['Recepcionista', 'Acolhimento']],
-  ['💞', 'Casais e famílias', 'Fortalece casamentos e famílias, com encontros e aconselhamento.', ['Casal conselheiro', 'Participante']],
-  ['📖', 'Ensino / Escola bíblica', 'Classes da Escola bíblica e cursos da igreja.', ['Professor(a)', 'Auxiliar', 'Secretário(a) de classe']],
-  ['🧺', 'Ação social', 'Doações, cestas básicas e apoio às famílias do bairro.', ['Coordenação', 'Voluntário(a)']],
-  ['🏠', 'Visitação e cuidado pastoral', 'Visita e acompanha quem precisa de cuidado.', ['Visitador(a)']],
-  ['🛡️', 'Homens', 'Encontros, oração e discipulado entre os irmãos.', ['Coordenação', 'Participante']],
+  ['📷', 'Mídia', 'Projeção, fotos, transmissão e redes sociais.', ['Projeção', 'Fotografia', 'Transmissão', 'Redes sociais']],
+  ['🎚️', 'Sonoplastia', 'Cuida do som dos cultos: mesa, microfones e retorno.', ['Operador(a) de som', 'Auxiliar de som']],
+  ['👋', 'Acolhimento', 'Recebe quem chega e cuida dos visitantes.', ['Recepcionista', 'Acolhimento']],
 ]
 
 function pessoasEMinisterios(idDonaCida: unknown) {
@@ -154,28 +147,28 @@ function pessoasEMinisterios(idDonaCida: unknown) {
     })
     return id
   }
-  const pastor = pessoa('Pastor (demonstração)', { perfil_id: ID_PASTOR_DEMO, email: 'pastor@exemplo.com', nascimento: nasc(40, 52), familia_id: fPastor, parentesco: 'responsavel', membro_desde: '2015-03-01' })
-  const rute = pessoa('Rute (esposa do pastor)', { nascimento: nasc(120, 49), familia_id: fPastor, parentesco: 'conjuge' })
+  pessoa('Pastor (demonstração)', { perfil_id: ID_PASTOR_DEMO, email: 'pastor@exemplo.com', nascimento: nasc(40, 52), familia_id: fPastor, parentesco: 'responsavel', membro_desde: '2015-03-01' })
+  pessoa('Rute (esposa do pastor)', { nascimento: nasc(120, 49), familia_id: fPastor, parentesco: 'conjuge' })
   const joana = pessoa('Joana Ribeiro', { perfil_id: 'demo-joana', email: 'joana@exemplo.com', nascimento: nasc(200, 45), familia_id: fRibeiro, parentesco: 'responsavel', membro_desde: '2017-08-12' })
   const paulo = pessoa('Paulo Ribeiro', { nascimento: nasc(3, 47), familia_id: fRibeiro, parentesco: 'conjuge' })
   pessoa('Lucas Ribeiro', { nascimento: nasc(60, 12), familia_id: fRibeiro, parentesco: 'filho', whatsapp: null })
   const ricardo = pessoa('Ricardo Alves', { perfil_id: 'demo-ricardo', email: 'ricardo@exemplo.com', nascimento: nasc(90, 34), familia_id: fAlves, parentesco: 'responsavel', bairro: 'Palmares', membro_desde: '2019-05-20' })
   const camila = pessoa('Camila Alves', { nascimento: nasc(150, 32), familia_id: fAlves, parentesco: 'conjuge', bairro: 'Palmares' })
   pessoa('Davi Alves', { nascimento: nasc(0, 8), familia_id: fAlves, parentesco: 'filho', whatsapp: null, bairro: 'Palmares' })
-  const lourdes = pessoa('Lourdes Mendes', { perfil_id: 'demo-lourdes', email: 'lourdes@exemplo.com', nascimento: nasc(2, 74), familia_id: fMendes, parentesco: 'responsavel', membro_desde: '2015-03-01' })
+  pessoa('Lourdes Mendes', { perfil_id: 'demo-lourdes', email: 'lourdes@exemplo.com', nascimento: nasc(2, 74), familia_id: fMendes, parentesco: 'responsavel', membro_desde: '2015-03-01' })
   const sebastiao = pessoa('Sebastião Mendes', { nascimento: nasc(70, 78), familia_id: fMendes, parentesco: 'conjuge', membro_desde: '2015-03-01' })
   const ana = pessoa('Ana Paula Souza', { perfil_id: 'demo-ana', email: 'ana@exemplo.com', nascimento: nasc(25, 38), familia_id: fSouza, parentesco: 'responsavel' })
   pessoa('Marcelo Souza', { nascimento: nasc(250, 40), familia_id: fSouza, parentesco: 'conjuge', situacao: 'membro' })
   const carlos = pessoa('Carlos Henrique', { perfil_id: 'demo-carlos', email: 'carlos@exemplo.com', nascimento: nasc(310, 29), bairro: 'Durval de Barros' })
-  const jorge = pessoa('Jorge Teixeira', { nascimento: nasc(180, 55), familia_id: fTeixeira, parentesco: 'responsavel' })
-  const marcia = pessoa('Márcia Teixeira', { nascimento: nasc(5, 53), familia_id: fTeixeira, parentesco: 'conjuge' })
+  pessoa('Jorge Teixeira', { nascimento: nasc(180, 55), familia_id: fTeixeira, parentesco: 'responsavel' })
+  pessoa('Márcia Teixeira', { nascimento: nasc(5, 53), familia_id: fTeixeira, parentesco: 'conjuge' })
   const antonio = pessoa('Antônio Carlos', { nascimento: nasc(14, 66) })
   const beatriz = pessoa('Beatriz Lima', { nascimento: nasc(100, 27) })
   const gustavo = pessoa('Gustavo Martins', { nascimento: nasc(220, 24), bairro: 'Ibirité Centro' })
-  const raquel = pessoa('Raquel Nunes', { nascimento: nasc(45, 41) })
-  const helena = pessoa('Helena Castro', { nascimento: nasc(270, 58) })
+  pessoa('Raquel Nunes', { nascimento: nasc(45, 41) })
+  pessoa('Helena Castro', { nascimento: nasc(270, 58) })
   const tiago = pessoa('Tiago Rocha', { nascimento: nasc(330, 36) })
-  const patricia = pessoa('Patrícia Gomes', { nascimento: nasc(20, 44), bairro: 'Palmares' })
+  pessoa('Patrícia Gomes', { nascimento: nasc(20, 44), bairro: 'Palmares' })
   const sergio = pessoa('Sérgio Dias', { nascimento: nasc(130, 61) })
   const vitoria = pessoa('Vitória Santos', { nascimento: nasc(6, 19), situacao: 'servo' })
   const mateus = pessoa('Mateus Pereira', { perfil_id: 'demo-mateus', email: 'mateus@exemplo.com', nascimento: nasc(5, 22) })
@@ -185,38 +178,27 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const ministerio_membros: Linha[] = []
   const serve = (ministerio: string, pessoa_id: string, funcao: string | null, lider = false) =>
     ministerio_membros.push({ ministerio_id: min(ministerio), pessoa_id, funcao, lider, desde: atras(60) })
-  serve('Louvor e adoração', ricardo, 'Ministro(a) de louvor', true)
-  serve('Louvor e adoração', debora, 'Vocal')
-  serve('Louvor e adoração', camila, 'Teclado')
-  serve('Louvor e adoração', mateus, 'Bateria')
-  serve('Louvor e adoração', vitoria, 'Vocal')
+  serve('Louvor', ricardo, 'Ministro(a) de louvor', true)
+  serve('Louvor', debora, 'Vocal')
+  serve('Louvor', camila, 'Teclado')
+  serve('Louvor', mateus, 'Bateria')
+  serve('Louvor', vitoria, 'Vocal')
   serve('Diaconia', antonio, 'Diácono', true)
   serve('Diaconia', paulo, 'Diácono')
   serve('Diaconia', sebastiao, 'Diácono')
-  serve('Intercessão', rute, 'Intercessor(a)', true)
-  serve('Intercessão', lourdes, 'Intercessor(a)')
-  serve('Intercessão', sebastiao, 'Intercessor(a)')
   serve('Jovens', ricardo, 'Coordenação', true)
   serve('Jovens', vitoria, 'Participante')
   serve('Jovens', mateus, 'Auxiliar')
   serve('Jovens', gustavo, 'Participante')
   serve('Ministério infantil', beatriz, 'Professor(a)', true)
   serve('Ministério infantil', camila, 'Auxiliar')
-  serve('Evangelismo e missões', tiago, 'Evangelista', true)
-  serve('Mídia e comunicação', gustavo, 'Transmissão', true)
-  serve('Mídia e comunicação', mateus, 'Projeção')
-  serve('Mulheres', raquel, 'Coordenação', true)
-  serve('Mulheres', lourdes, 'Participante')
-  serve('Recepção e acolhimento', ana, 'Acolhimento', true)
-  serve('Recepção e acolhimento', carlos, 'Acolhimento')
-  serve('Recepção e acolhimento', joana, 'Recepcionista')
-  serve('Casais e famílias', jorge, 'Casal conselheiro', true)
-  serve('Casais e famílias', marcia, 'Casal conselheiro', true)
-  serve('Ensino / Escola bíblica', helena, 'Professor(a)', true)
-  serve('Ensino / Escola bíblica', lourdes, 'Professor(a)')
-  serve('Ação social', patricia, 'Coordenação', true)
-  serve('Visitação e cuidado pastoral', sergio, 'Visitador(a)', true)
-  serve('Visitação e cuidado pastoral', pastor, 'Visitador(a)', true)
+  serve('Mídia', gustavo, 'Transmissão', true)
+  serve('Mídia', mateus, 'Projeção')
+  serve('Sonoplastia', tiago, 'Operador(a) de som', true)
+  serve('Sonoplastia', sergio, 'Auxiliar de som')
+  serve('Acolhimento', ana, 'Acolhimento', true)
+  serve('Acolhimento', carlos, 'Acolhimento')
+  serve('Acolhimento', joana, 'Recepcionista')
 
   // ----- Área da equipe: escalas, comunicados, agenda, pedidos, registro -----
   const escalas: Linha[] = []
@@ -231,14 +213,14 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const domingo = diaDaSemana(0)
   const quarta = diaDaSemana(3)
   const sabado = diaDaSemana(6)
-  escala('Louvor e adoração', 'Culto da família', domingo, '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [camila, 'Teclado', 'confirmado'], [mateus, 'Bateria'], [vitoria, 'Vocal', 'indisponivel', 'Vou viajar com a família']], 'Chegar 1 hora antes para a passagem de som.')
-  escala('Louvor e adoração', 'Culto de oração', quarta, '19:30:00', [[debora, 'Vocal', 'confirmado'], [camila, 'Teclado']])
-  escala('Mídia e comunicação', 'Culto da família', domingo, '18:00:00', [[gustavo, 'Transmissão', 'confirmado'], [mateus, 'Projeção', 'pendente', undefined, true]], 'Testar o novo projetor antes do culto.')
+  escala('Louvor', 'Culto da família', domingo, '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [camila, 'Teclado', 'confirmado'], [mateus, 'Bateria'], [vitoria, 'Vocal', 'indisponivel', 'Vou viajar com a família']], 'Chegar 1 hora antes para a passagem de som.')
+  escala('Louvor', 'Culto de oração', quarta, '19:30:00', [[debora, 'Vocal', 'confirmado'], [camila, 'Teclado']])
+  escala('Mídia', 'Culto da família', domingo, '18:00:00', [[gustavo, 'Transmissão', 'confirmado'], [mateus, 'Projeção', 'pendente', undefined, true]], 'Testar o novo projetor antes do culto.')
   escala('Jovens', 'Culto de jovens', sabado, '19:00:00', [[ricardo, 'Coordenação', 'confirmado'], [mateus, 'Auxiliar', 'confirmado'], [gustavo, 'Participante']])
   escala('Diaconia', 'Culto da família', domingo, '18:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'confirmado'], [sebastiao, 'Diácono', 'indisponivel', 'Consulta médica']], 'Domingo de Santa Ceia.')
-  escala('Recepção e acolhimento', 'Culto da família', domingo, '18:00:00', [[ana, 'Acolhimento', 'confirmado'], [carlos, 'Acolhimento'], [joana, 'Recepcionista', 'confirmado']])
-  escala('Intercessão', 'Culto de oração', quarta, '19:30:00', [[rute, 'Intercessor(a)', 'confirmado'], [lourdes, 'Intercessor(a)', 'confirmado'], [sebastiao, 'Intercessor(a)']])
-  escala('Louvor e adoração', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [mateus, 'Bateria', 'confirmado'], [vitoria, 'Vocal', 'confirmado']])
+  escala('Sonoplastia', 'Culto da família', domingo, '18:00:00', [[tiago, 'Operador(a) de som', 'confirmado'], [sergio, 'Auxiliar de som']], 'Testar os microfones sem fio antes do culto.')
+  escala('Acolhimento', 'Culto da família', domingo, '18:00:00', [[ana, 'Acolhimento', 'confirmado'], [carlos, 'Acolhimento'], [joana, 'Recepcionista', 'confirmado']])
+  escala('Louvor', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [mateus, 'Bateria', 'confirmado'], [vitoria, 'Vocal', 'confirmado']])
   escala('Diaconia', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'indisponivel', 'Trabalho']])
 
   const comunicados: Linha[] = []
@@ -246,8 +228,8 @@ function pessoasEMinisterios(idDonaCida: unknown) {
     comunicados.push({ id: novoId(), titulo, texto, publico, ministerio_id: ministerio ? min(ministerio) : null, urgente, autor_id, autor_nome, criado_em: atras(dias, 2) })
   comunicado('Santa Ceia neste domingo', 'Neste domingo teremos a Santa Ceia. Diáconos, cheguem às 17h para a preparação. Toda a equipe: venham de coração preparado.', 'geral', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 0, true)
   comunicado('Reunião geral de servos', 'No próximo sábado, às 9h, teremos a reunião geral de servos com café da manhã. Contamos com todos!', 'geral', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 2)
-  comunicado('Ensaio no sábado', 'Ensaio às 15h no templo. Vamos passar as músicas novas da Ceia.', 'ministerio', 'Louvor e adoração', 'demo-ricardo', 'Ricardo Alves', 1)
-  comunicado('Novo projetor', 'O projetor novo já está instalado. Quem estiver na projeção, chegue 30 minutos antes para testar.', 'ministerio', 'Mídia e comunicação', 'demo-joana', 'Joana Ribeiro', 3)
+  comunicado('Ensaio no sábado', 'Ensaio às 15h no templo. Vamos passar as músicas novas da Ceia.', 'ministerio', 'Louvor', 'demo-ricardo', 'Ricardo Alves', 1)
+  comunicado('Novo projetor', 'O projetor novo já está instalado. Quem estiver na projeção, chegue 30 minutos antes para testar.', 'ministerio', 'Mídia', 'demo-joana', 'Joana Ribeiro', 3)
   comunicado('Reunião de líderes', 'Líderes: reunião na quinta-feira, às 20h, para o planejamento do próximo trimestre.', 'lideres', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 4)
   comunicado('Escala da Ceia', 'Confiram a escala da Ceia. Quem não puder, avise pelo app até sexta.', 'ministerio', 'Diaconia', 'demo-joana', 'Joana Ribeiro', 5)
 
@@ -255,14 +237,14 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const evento = (titulo: string, data: string, hora: string | null, local: string | null, ministerio: string | null, descricao: string | null = null) =>
     eventos.push({ id: novoId(), titulo, descricao, data, hora, local, ministerio_id: ministerio ? min(ministerio) : null, criado_por: ID_PASTOR_DEMO, criado_em: atras(10) })
   evento('Reunião geral de servos', sabado, '09:00:00', 'Templo', null, 'Café da manhã e alinhamento do semestre.')
-  evento('Ensaio do louvor', sabado, '15:00:00', 'Templo', 'Louvor e adoração')
+  evento('Ensaio do louvor', sabado, '15:00:00', 'Templo', 'Louvor')
   evento('Santa Ceia', domingo, '18:00:00', 'Templo', null)
   evento('Retiro de jovens', diaDaSemana(5, 14), '19:00:00', 'Sítio Esperança', 'Jovens', 'Saída sexta à noite, volta domingo.')
-  evento('Treinamento da recepção', diaDaSemana(2, 7), '19:30:00', 'Sala 2', 'Recepção e acolhimento')
+  evento('Treinamento da recepção', diaDaSemana(2, 7), '19:30:00', 'Sala 2', 'Acolhimento')
   evento('Culto de ação de graças', diaDaSemana(0, 21), '18:00:00', 'Templo', null)
 
   const pedidos_equipe: Linha[] = [
-    { id: novoId(), ministerio_id: min('Louvor e adoração'), tipo: 'incluir', pessoa_id: null, texto: 'O irmão Gabriel toca violão e quer servir no louvor. Podem incluir?', status: 'aberto', resposta: null, autor_id: 'demo-ricardo', criado_em: atras(1, 4), resolvido_em: null },
+    { id: novoId(), ministerio_id: min('Louvor'), tipo: 'incluir', pessoa_id: null, texto: 'O irmão Gabriel toca violão e quer servir no louvor. Podem incluir?', status: 'aberto', resposta: null, autor_id: 'demo-ricardo', criado_em: atras(1, 4), resolvido_em: null },
   ]
   const auditoria: Linha[] = [
     { id: 3, quando: atras(2), autor_id: ID_PASTOR_DEMO, autor_nome: 'Pastor (demonstração)', tabela: 'comunicados', acao: 'insert', registro: null, detalhes: { depois: { titulo: 'Reunião geral de servos' } } },

@@ -20,6 +20,7 @@ import {
   House,
   Megaphone,
   Mic,
+  SlidersVertical,
   Music,
   Palette,
   Shield,
@@ -42,6 +43,7 @@ import { aguardaEquipe, supabase } from './supabase'
 export const ICONES_MINISTERIO: { emoji: string; icone: LucideIcon; nome: string }[] = [
   { emoji: '🎵', icone: Music, nome: 'Música' },
   { emoji: '🎤', icone: Mic, nome: 'Microfone' },
+  { emoji: '🎚️', icone: SlidersVertical, nome: 'Som' },
   { emoji: '🤝', icone: HandHelping, nome: 'Serviço' },
   { emoji: '🙏', icone: HandHeart, nome: 'Oração' },
   { emoji: '🔥', icone: Flame, nome: 'Chama' },
