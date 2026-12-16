@@ -12,7 +12,7 @@ type Tabela =
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v10'
+const CHAVE_BANCO = 'recomecar-demo-banco-v11'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -103,8 +103,8 @@ const MINISTERIOS: [string, string, string, string[]][] = [
   ['🤝', 'Diaconia', 'Serve a igreja na organização dos cultos, da ceia e no cuidado prático.', ['Diácono', 'Diaconisa', 'Auxiliar']],
   ['🔥', 'Jovens', 'Encontros, discipulado e comunhão da juventude.', ['Coordenação', 'Auxiliar', 'Participante']],
   ['🧸', 'Ministério infantil', 'Ensina a Palavra às crianças durante os cultos.', ['Professor(a)', 'Auxiliar', 'Berçário']],
-  ['📷', 'Mídia', 'Projeção, fotos, transmissão e redes sociais.', ['Projeção', 'Fotografia', 'Transmissão', 'Redes sociais']],
-  ['🎚️', 'Sonoplastia', 'Cuida do som dos cultos: mesa, microfones e retorno.', ['Operador(a) de som', 'Auxiliar de som']],
+  ['📷', 'Mídia', 'Gravação dos cultos.', ['Gravação']],
+  ['🎚️', 'Sonoplastia', 'Cuida do som, do projetor e da luz dos cultos.', ['Som', 'Projetor', 'Luz']],
   ['👋', 'Acolhimento', 'Recebe quem chega e cuida dos visitantes.', ['Recepcionista', 'Acolhimento']],
 ]
 
@@ -192,10 +192,10 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   serve('Jovens', gustavo, 'Participante')
   serve('Ministério infantil', beatriz, 'Professor(a)', true)
   serve('Ministério infantil', camila, 'Auxiliar')
-  serve('Mídia', gustavo, 'Transmissão', true)
-  serve('Mídia', mateus, 'Projeção')
-  serve('Sonoplastia', tiago, 'Operador(a) de som', true)
-  serve('Sonoplastia', sergio, 'Auxiliar de som')
+  serve('Mídia', gustavo, 'Gravação', true)
+  serve('Mídia', mateus, 'Gravação')
+  serve('Sonoplastia', tiago, 'Som', true)
+  serve('Sonoplastia', sergio, 'Projetor')
   serve('Acolhimento', ana, 'Acolhimento', true)
   serve('Acolhimento', carlos, 'Acolhimento')
   serve('Acolhimento', joana, 'Recepcionista')
@@ -215,10 +215,10 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const sabado = diaDaSemana(6)
   escala('Louvor', 'Culto da noite', domingo, '19:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [camila, 'Teclado', 'confirmado'], [mateus, 'Bateria'], [vitoria, 'Vocal', 'indisponivel', 'Vou viajar com a família']], 'Chegar 1 hora antes para a passagem de som.')
   escala('Louvor', 'Culto de quarta', quarta, '19:30:00', [[debora, 'Vocal', 'confirmado'], [camila, 'Teclado']])
-  escala('Mídia', 'Culto da noite', domingo, '19:00:00', [[gustavo, 'Transmissão', 'confirmado'], [mateus, 'Projeção', 'pendente', undefined, true]], 'Testar o novo projetor antes do culto.')
+  escala('Mídia', 'Culto da noite', domingo, '19:00:00', [[gustavo, 'Gravação', 'confirmado'], [mateus, 'Gravação', 'pendente', undefined, true]], 'Conferir o cartão de memória da câmera antes do culto.')
   escala('Jovens', 'Culto da manhã', domingo, '09:00:00', [[ricardo, 'Coordenação', 'confirmado'], [mateus, 'Auxiliar', 'confirmado'], [gustavo, 'Participante']])
   escala('Diaconia', 'Culto da noite', domingo, '19:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'confirmado'], [sebastiao, 'Diácono', 'indisponivel', 'Consulta médica']], 'Domingo de Santa Ceia.')
-  escala('Sonoplastia', 'Culto da noite', domingo, '19:00:00', [[tiago, 'Operador(a) de som', 'confirmado'], [sergio, 'Auxiliar de som']], 'Testar os microfones sem fio antes do culto.')
+  escala('Sonoplastia', 'Culto da noite', domingo, '19:00:00', [[tiago, 'Som', 'confirmado'], [sergio, 'Projetor']], 'Testar os microfones sem fio e o projetor antes do culto.')
   escala('Acolhimento', 'Culto da noite', domingo, '19:00:00', [[ana, 'Acolhimento', 'confirmado'], [carlos, 'Acolhimento'], [joana, 'Recepcionista', 'confirmado']])
   escala('Louvor', 'Culto da noite', diaDaSemana(0, -7), '19:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [mateus, 'Bateria', 'confirmado'], [vitoria, 'Vocal', 'confirmado']])
   escala('Diaconia', 'Culto da noite', diaDaSemana(0, -7), '19:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'indisponivel', 'Trabalho']])
@@ -229,7 +229,7 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   comunicado('Santa Ceia neste domingo', 'Neste domingo teremos a Santa Ceia. Diáconos, cheguem às 17h para a preparação. Toda a equipe: venham de coração preparado.', 'geral', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 0, true)
   comunicado('Reunião geral de servos', 'No próximo sábado, às 9h, teremos a reunião geral de servos com café da manhã. Contamos com todos!', 'geral', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 2)
   comunicado('Ensaio no sábado', 'Ensaio às 15h no templo. Vamos passar as músicas novas da Ceia.', 'ministerio', 'Louvor', 'demo-ricardo', 'Ricardo Alves', 1)
-  comunicado('Novo projetor', 'O projetor novo já está instalado. Quem estiver na projeção, chegue 30 minutos antes para testar.', 'ministerio', 'Mídia', 'demo-joana', 'Joana Ribeiro', 3)
+  comunicado('Câmera nova', 'A câmera nova já está instalada. Quem estiver na gravação, chegue 30 minutos antes para testar.', 'ministerio', 'Mídia', 'demo-joana', 'Joana Ribeiro', 3)
   comunicado('Reunião de líderes', 'Líderes: reunião na quinta-feira, às 20h, para o planejamento do próximo trimestre.', 'lideres', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 4)
   comunicado('Escala da Ceia', 'A escala da Ceia já está no app. Confiram as suas datas.', 'ministerio', 'Diaconia', 'demo-joana', 'Joana Ribeiro', 5)
 
