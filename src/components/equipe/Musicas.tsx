@@ -1,7 +1,8 @@
 // Músicas do ministério (Louvor): nome, rápida ou lenta e o tom (opcional).
-// Quem serve vê; o líder e o administrador cadastram, editam e apagam.
+// Quem serve vê e cadastra; edita e apaga as suas. O líder e o administrador mexem em todas.
 import { Music, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../../lib/auth'
 import { supabase, traduzErro, type Musica, type RitmoMusica } from '../../lib/supabase'
 import { Vazio } from './ui'
 
@@ -11,7 +12,10 @@ const NOMES_RITMO: Record<RitmoMusica, string> = { rapida: 'Rápida', lenta: 'Le
 type Rascunho = { id?: string; nome: string; artista: string; ritmo: RitmoMusica | ''; tom: string }
 const VAZIO: Rascunho = { nome: '', artista: '', ritmo: '', tom: '' }
 
-export default function Musicas({ ministerioId, gerir }: { ministerioId: string; gerir: boolean }) {
+export default function Musicas({ ministerioId, gerir, sirvo }: { ministerioId: string; gerir: boolean; sirvo: boolean }) {
+  const { perfil } = useAuth()
+  const podeAdicionar = gerir || sirvo
+  const podeMexer = (m: Musica) => gerir || (sirvo && !!perfil && m.criado_por === perfil.id)
   const [musicas, setMusicas] = useState<Musica[] | null>(null)
   const [filtro, setFiltro] = useState<RitmoMusica | ''>('')
   const [busca, setBusca] = useState('')
@@ -58,7 +62,7 @@ export default function Musicas({ ministerioId, gerir }: { ministerioId: string;
 
   return (
     <div className="eq-musicas">
-      {gerir && !form && (
+      {podeAdicionar && !form && (
         <button className="eq-btn eq-btn-principal eq-btn-largo" onClick={() => setForm(VAZIO)}>
           <Plus size={18} aria-hidden="true" /> Adicionar música
         </button>
@@ -148,7 +152,7 @@ export default function Musicas({ ministerioId, gerir }: { ministerioId: string;
       )}
 
       {!musicas ? null : lista.length === 0 ? (
-        <Vazio icone={Music}>{musicas.length === 0 ? (gerir ? 'Nenhuma música ainda. Toque em "Adicionar música".' : 'Nenhuma música cadastrada ainda.') : 'Nenhuma música encontrada.'}</Vazio>
+        <Vazio icone={Music}>{musicas.length === 0 ? (podeAdicionar ? 'Nenhuma música ainda. Toque em "Adicionar música".' : 'Nenhuma música cadastrada ainda.') : 'Nenhuma música encontrada.'}</Vazio>
       ) : (
         <ul className="eq-cartao eq-lista-simples">
           {lista.map((m) => (
@@ -164,7 +168,7 @@ export default function Musicas({ ministerioId, gerir }: { ministerioId: string;
                 <span className={`eq-tag-ritmo ${m.ritmo}`}>{NOMES_RITMO[m.ritmo]}</span>
                 {m.tom && <span className="eq-tag-tom">Tom {m.tom}</span>}
               </span>
-              {gerir && (
+              {podeMexer(m) && (
                 <span className="eq-musica-acoes">
                   <button className="eq-btn-icone" onClick={() => setForm({ id: m.id, nome: m.nome, artista: m.artista ?? '', ritmo: m.ritmo, tom: m.tom ?? '' })} aria-label={`Editar ${m.nome}`}>
                     <Pencil size={16} aria-hidden="true" />

@@ -349,7 +349,7 @@ export default function Ministerio() {
           </div>
         ))}
 
-      {aba === 'musicas' && ministerio.tem_musicas && <Musicas ministerioId={ministerio.id} gerir={gerir} />}
+      {aba === 'musicas' && ministerio.tem_musicas && <Musicas ministerioId={ministerio.id} gerir={gerir} sirvo={servoDe.includes(ministerio.id)} />}
 
       {aba === 'comunicados' &&
         (comunicados.length === 0 ? (

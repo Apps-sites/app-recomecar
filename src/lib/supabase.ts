@@ -113,6 +113,7 @@ export type Musica = {
   artista: string | null
   ritmo: RitmoMusica
   tom: string | null
+  criado_por: string | null
   criado_em: string
 }
 
