@@ -36,6 +36,7 @@ Normal, Grande ou Muito grande (fica salvo no aparelho).
 | Administrador | Tudo: cria contas de qualquer tipo, painel, pessoas, ministérios, visitantes e exclusão de dados (LGPD) |
 | Líder de ministério | Servo com a estrela no ministério: escalas, avisos e contas de servos e membros do próprio ministério |
 | Servo | Só acompanha as escalas e os avisos |
+| Acolhimento (líder e servos) | Além disso, veem e acompanham os visitantes. Vale para o ministério marcado com "Acompanha os visitantes" (migração `0013`) |
 | Membro | Só a área do membro (sem a área da equipe) |
 | Visitante (sem login) | Só enviar o próprio cartão |
 

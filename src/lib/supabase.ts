@@ -96,6 +96,8 @@ export type Ministerio = {
   icone: string | null
   funcoes: string[]
   ordem: number
+  /** Quem serve neste ministério acompanha os visitantes (Acolhimento) */
+  cuida_visitantes?: boolean
 }
 
 export type MembroMinisterio = {

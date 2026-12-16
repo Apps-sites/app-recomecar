@@ -12,7 +12,7 @@ type Tabela =
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v8'
+const CHAVE_BANCO = 'recomecar-demo-banco-v9'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -21,6 +21,7 @@ export const ID_PASTOR_DEMO = 'demo-pastor'
 export const PERSONAS_DEMO = [
   { id: ID_PASTOR_DEMO, nome: 'Pastor (administrador)' },
   { id: 'demo-ricardo', nome: 'Ricardo (líder do Louvor)' },
+  { id: 'demo-ana', nome: 'Ana (líder do Acolhimento)' },
   { id: 'demo-lourdes', nome: 'Dona Lourdes (membro, 74 anos)' },
   { id: 'demo-mateus', nome: 'Mateus (servo)' },
 ]
@@ -108,7 +109,7 @@ const MINISTERIOS: [string, string, string, string[]][] = [
 ]
 
 function pessoasEMinisterios(idDonaCida: unknown) {
-  const ministerios = MINISTERIOS.map(([icone, nome, descricao, funcoes], i) => ({ id: `min-${i + 1}`, ordem: i + 1, icone, nome, descricao, funcoes }))
+  const ministerios = MINISTERIOS.map(([icone, nome, descricao, funcoes], i) => ({ id: `min-${i + 1}`, ordem: i + 1, icone, nome, descricao, funcoes, cuida_visitantes: nome === 'Acolhimento' }))
   const min = (nome: string) => ministerios.find((m) => m.nome === nome)!.id
 
   const familias: Linha[] = []

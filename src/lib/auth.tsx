@@ -12,6 +12,8 @@ type AuthState = {
   liderDe: string[]
   /** Ministérios em que a pessoa serve (inclui os que lidera) */
   servoDe: string[]
+  /** Serve num ministério que cuida dos visitantes (Acolhimento) */
+  cuidaVisitantes: boolean
   recuperandoSenha: boolean
   recarregarPerfil: () => Promise<void>
   sair: () => Promise<void>
@@ -29,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [pessoa, setPessoa] = useState<Pessoa | null>(null)
   const [liderDe, setLiderDe] = useState<string[]>([])
   const [servoDe, setServoDe] = useState<string[]>([])
+  const [cuidaVisitantes, setCuidaVisitantes] = useState(false)
   const [recuperandoSenha, setRecuperandoSenha] = useState(false)
 
   const buscarPerfil = useCallback(async (userId: string | undefined) => {
@@ -37,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPessoa(null)
       setLiderDe([])
       setServoDe([])
+      setCuidaVisitantes(false)
       return
     }
     const { data } = await supabase.from('perfis').select('*').eq('id', userId).maybeSingle()
@@ -56,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cadastro: Pessoa | null = null
     let lider: string[] = []
     let serve: string[] = []
+    let visitantes = false
     if (p && ehAutorizado(p)) {
       const r = await supabase.rpc('meu_cadastro')
       cadastro = ((r.data as Pessoa[] | null) ?? [])[0] ?? null
@@ -64,11 +69,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const vinculos = (m.data as MembroMinisterio[] | null) ?? []
         lider = vinculos.filter((x) => x.lider).map((x) => x.ministerio_id)
         serve = vinculos.map((x) => x.ministerio_id)
+        if (serve.length) {
+          const c = await supabase.from('ministerios').select('id').eq('cuida_visitantes', true)
+          visitantes = ((c.data as { id: string }[] | null) ?? []).some((x) => serve.includes(x.id))
+        }
       }
     }
     setPessoa(cadastro)
     setLiderDe(lider)
     setServoDe(serve)
+    setCuidaVisitantes(visitantes)
     setPerfil(p)
   }, [])
 
@@ -102,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ carregando, sessao, perfil, pessoa, liderDe, servoDe, recuperandoSenha, recarregarPerfil, sair }}>
+    <AuthContext.Provider value={{ carregando, sessao, perfil, pessoa, liderDe, servoDe, recuperandoSenha, recarregarPerfil, sair, cuidaVisitantes }}>
       {children}
     </AuthContext.Provider>
   )
@@ -140,11 +150,12 @@ export type Acessos = {
   equipe: boolean
 }
 
-export function calcularAcessos(perfil: Perfil | null, liderDe: string[]): Acessos {
+export function calcularAcessos(perfil: Perfil | null, liderDe: string[], cuidaVisitantes = false): Acessos {
   const papel = perfil?.papel
   // Quatro tipos de conta: administrador, líder (servo com a estrela), servo e membro
   const secretaria = papel === 'admin'
-  const visitantes = secretaria
+  // Visitantes: administrador, e líder ou servo do Acolhimento
+  const visitantes = secretaria || (papel === 'servo' && cuidaVisitantes)
   const lider = liderDe.length > 0
   const nivel: Nivel | null = secretaria ? 'admin' : lider ? 'lider' : papel === 'servo' ? 'servo' : null
   const equipe = nivel !== null
@@ -161,7 +172,7 @@ export function calcularAcessos(perfil: Perfil | null, liderDe: string[]): Acess
 }
 
 export function useAcessos(): Acessos {
-  const { perfil, liderDe } = useAuth()
+  const { perfil, liderDe, cuidaVisitantes } = useAuth()
   // Mesmo objeto enquanto nada muda: as telas usam isto como dependência de carregamento
-  return useMemo(() => calcularAcessos(perfil, liderDe), [perfil, liderDe])
+  return useMemo(() => calcularAcessos(perfil, liderDe, cuidaVisitantes), [perfil, liderDe, cuidaVisitantes])
 }
