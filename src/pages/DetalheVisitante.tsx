@@ -9,7 +9,7 @@ import {
   supabase,
   traduzErro,
   type Contato,
-  type Perfil,
+  type NomeEquipe,
   type Pessoa,
   type StatusVisitante,
   type TipoContato,
@@ -26,7 +26,7 @@ export default function DetalheVisitante() {
   const [situacaoNova, setSituacaoNova] = useState<'servo' | 'membro' | 'visitante'>('membro')
   const [v, setV] = useState<Visitante | null>(null)
   const [contatos, setContatos] = useState<Contato[]>([])
-  const [equipe, setEquipe] = useState<Perfil[]>([])
+  const [equipe, setEquipe] = useState<NomeEquipe[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [texto, setTexto] = useState('')
@@ -40,12 +40,12 @@ export default function DetalheVisitante() {
     const [rv, rc, rp] = await Promise.all([
       supabase.from('visitantes').select('*').eq('id', id).maybeSingle(),
       supabase.from('contatos').select('*').eq('visitante_id', id).order('criado_em', { ascending: false }),
-      supabase.from('perfis').select('*').eq('papel', 'admin').order('nome'),
+      supabase.rpc('equipe_visitantes'),
     ])
     if (rv.error) setErro(traduzErro(rv.error.message))
     setV((rv.data as Visitante | null) ?? null)
     setContatos((rc.data as Contato[]) ?? [])
-    setEquipe((rp.data as Perfil[]) ?? [])
+    setEquipe((rp.data as NomeEquipe[]) ?? [])
     if (acessos.secretaria) {
       const rpe = await supabase.from('pessoas').select('*').eq('visitante_id', id).maybeSingle()
       setCadastro((rpe.data as Pessoa | null) ?? null)
@@ -177,11 +177,13 @@ export default function DetalheVisitante() {
               onChange={(e) => alterar({ responsavel_id: e.target.value || null })}
             >
               <option value="">Sem responsável</option>
-              {equipe.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome || p.email}
-                </option>
-              ))}
+              {equipe
+                .filter((p) => p.cuida || p.id === v.responsavel_id)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
             </select>
           </label>
         </div>

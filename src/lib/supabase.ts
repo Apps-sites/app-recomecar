@@ -68,6 +68,9 @@ export const NOMES_PAPEL: Record<Papel, string> = {
   recusado: 'Acesso recusado',
 }
 
+/** Nome de quem é da equipe, para as telas de visitantes (sem e-mail nem telefone) */
+export type NomeEquipe = { id: string; nome: string; cuida: boolean }
+
 export type Situacao = 'visitante' | 'servo' | 'membro'
 export type Parentesco = 'responsavel' | 'conjuge' | 'filho' | 'outro'
 

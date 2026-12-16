@@ -680,6 +680,18 @@ function executarRpc(nome: string, args: Linha): Resultado {
     gravarBanco(banco)
     return { data: null, error: null }
   }
+  if (nome === 'equipe_visitantes') {
+    const minha = (id: unknown) => banco.pessoas.find((x) => x.perfil_id === id)
+    const cuidaIds = banco.ministerios.filter((m) => m.cuida_visitantes).map((m) => m.id)
+    const cuida = (pf: Linha) => pf.papel === 'admin' || banco.ministerio_membros.some((v) => v.pessoa_id === minha(pf.id)?.id && cuidaIds.includes(v.ministerio_id))
+    const euCuido = !!euPerfil && cuida(euPerfil)
+    if (!euCuido) return { data: [], error: null }
+    const linhas = banco.perfis
+      .filter((pf) => ['admin', 'servo'].includes(String(pf.papel)))
+      .map((pf) => ({ id: pf.id, nome: pf.nome || 'Sem nome', cuida: cuida(pf) }))
+      .sort((x, y) => String(x.nome).localeCompare(String(y.nome), 'pt-BR'))
+    return { data: linhas, error: null }
+  }
   if (nome === 'integrantes_visiveis') {
     const minha = banco.pessoas.find((x) => x.perfil_id === eu)
     const admin = euPerfil?.papel === 'admin'

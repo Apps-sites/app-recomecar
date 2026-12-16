@@ -5,7 +5,7 @@ import { DIAS_PARA_PENDENCIA } from '../config'
 import { useAuth } from '../lib/auth'
 import { usePedidosDeAcesso } from '../lib/pedidos'
 import { diasDesde, quando } from '../lib/datas'
-import { NOMES_STATUS, supabase, traduzErro, type Perfil, type Visitante } from '../lib/supabase'
+import { NOMES_STATUS, supabase, traduzErro, type NomeEquipe, type Visitante } from '../lib/supabase'
 import { linkWhatsapp, mensagemBoasVindas } from '../lib/whatsapp'
 
 type Filtro = 'contatar' | 'acompanhando' | 'todos' | 'arquivados'
@@ -29,7 +29,7 @@ export default function Painel() {
   const { perfil } = useAuth()
   const pedidos = usePedidosDeAcesso()
   const [visitantes, setVisitantes] = useState<Visitante[]>([])
-  const [equipe, setEquipe] = useState<Perfil[]>([])
+  const [equipe, setEquipe] = useState<NomeEquipe[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('contatar')
@@ -40,12 +40,12 @@ export default function Painel() {
     let ativo = true
     Promise.all([
       supabase.from('visitantes').select('*').order('criado_em', { ascending: false }).limit(1000),
-      supabase.from('perfis').select('*'),
+      supabase.rpc('equipe_visitantes'),
     ]).then(([v, p]) => {
       if (!ativo) return
       if (v.error) setErro(traduzErro(v.error.message))
       setVisitantes((v.data as Visitante[]) ?? [])
-      setEquipe((p.data as Perfil[]) ?? [])
+      setEquipe((p.data as NomeEquipe[]) ?? [])
       setCarregando(false)
     })
     return () => {
@@ -54,7 +54,7 @@ export default function Painel() {
   }, [])
 
   const nomeDe = useMemo(() => {
-    const m = new Map(equipe.map((p) => [p.id, p.nome || p.email || 'Sem nome']))
+    const m = new Map(equipe.map((p) => [p.id, p.nome]))
     return (id: string | null) => (id ? m.get(id) ?? '—' : null)
   }, [equipe])
 
