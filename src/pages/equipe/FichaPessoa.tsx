@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Carregando, Voltar } from '../../components/Blocos'
+import EditorAcesso, { NOME_TIPO, tipoDaConta } from '../../components/equipe/EditorAcesso'
 import { useAcessos, useAuth } from '../../lib/auth'
 import { diaEMes, idade } from '../../lib/datas'
 import {
@@ -9,6 +10,7 @@ import {
   traduzErro,
   type MembroMinisterio,
   type Ministerio,
+  type Perfil,
   type Pessoa,
   type Situacao,
 } from '../../lib/supabase'
@@ -44,6 +46,8 @@ export default function FichaPessoa() {
   const [form, setForm] = useState<Form>(VAZIO)
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [vinculos, setVinculos] = useState<MembroMinisterio[]>([])
+  const [conta, setConta] = useState<Perfil | null>(null)
+  const [mudandoTipo, setMudandoTipo] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -63,6 +67,10 @@ export default function FichaPessoa() {
       const pe = (p.data as Pessoa | null) ?? null
       setPessoa(pe)
       setVinculos((v.data as MembroMinisterio[]) ?? [])
+      if (pe?.perfil_id && acessos.admin) {
+        const c = await supabase.from('perfis').select('*').eq('id', pe.perfil_id).maybeSingle()
+        setConta((c.data as Perfil | null) ?? null)
+      } else setConta(null)
       if (pe) {
         setForm({
           nome: pe.nome,
@@ -76,7 +84,7 @@ export default function FichaPessoa() {
       }
     }
     setCarregando(false)
-  }, [id, nova])
+  }, [id, nova, acessos.admin])
 
   useEffect(() => {
     carregar()
@@ -311,7 +319,39 @@ export default function FichaPessoa() {
           <section className="painel-bloco">
             <h2>Acesso ao app</h2>
             {pessoa.perfil_id ? (
-              <p>✓ Esta pessoa já usa o app.</p>
+              <>
+                <p>
+                  ✓ Esta pessoa já usa o app.
+                  {conta && tipoDaConta(conta.papel, vinculos.some((v) => v.lider)) && (
+                    <>
+                      {' '}
+                      Tipo de conta: <strong>{NOME_TIPO[tipoDaConta(conta.papel, vinculos.some((v) => v.lider))!]}</strong>
+                    </>
+                  )}
+                </p>
+                {conta && pessoa.id !== eu?.id && !mudandoTipo && (
+                  <button className="botao secundario" onClick={() => setMudandoTipo(true)}>
+                    Mudar tipo de conta
+                  </button>
+                )}
+                {conta && mudandoTipo && (
+                  <div>
+                    <EditorAcesso
+                      perfilId={conta.id}
+                      papelAtual={conta.papel}
+                      ministerios={ministerios}
+                      marcados={vinculos.map((v) => v.ministerio_id)}
+                      lideres={vinculos.filter((v) => v.lider).map((v) => v.ministerio_id)}
+                      onCancelar={() => setMudandoTipo(false)}
+                      onSalvo={(msg) => {
+                        setMudandoTipo(false)
+                        setAviso(msg)
+                        carregar()
+                      }}
+                    />
+                  </div>
+                )}
+              </>
             ) : (
               <p className="suave">
                 Ainda não usa o app.{' '}

@@ -101,6 +101,19 @@ export type Ministerio = {
   ordem: number
   /** Quem serve neste ministério acompanha os visitantes (Acolhimento) */
   cuida_visitantes?: boolean
+  /** Tem a aba de músicas (Louvor) */
+  tem_musicas?: boolean
+}
+
+export type RitmoMusica = 'rapida' | 'lenta'
+export type Musica = {
+  id: string
+  ministerio_id: string
+  nome: string
+  artista: string | null
+  ritmo: RitmoMusica
+  tom: string | null
+  criado_em: string
 }
 
 export type MembroMinisterio = {

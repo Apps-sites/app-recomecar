@@ -2,6 +2,7 @@ import { CalendarPlus, ClipboardList, Inbox, Megaphone, MessageCircle, Pencil, P
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CartaoComunicado, CartaoEscala, CartaoEvento } from '../../components/equipe/cartoes'
+import Musicas from '../../components/equipe/Musicas'
 import { Avatar, Cabecalho, Carregando, IconeMinisterio, Vazio } from '../../components/equipe/ui'
 import { useAcessos, useAuth } from '../../lib/auth'
 import { diaEMes, diasParaAniversario } from '../../lib/datas'
@@ -23,7 +24,7 @@ import {
 } from '../../lib/supabase'
 import { formatarTelefone, mascaraTelefone } from '../../lib/whatsapp'
 
-type Aba = 'equipe' | 'escalas' | 'comunicados' | 'agenda'
+type Aba = 'equipe' | 'escalas' | 'musicas' | 'comunicados' | 'agenda'
 type Membro = { pessoa_id: string; nome: string; funcao: string | null; lider: boolean; foto: string | null; whatsapp?: string | null; nascimento?: string | null }
 
 export default function Ministerio() {
@@ -152,6 +153,7 @@ export default function Ministerio() {
   const abas: { id: Aba; nome: string; n: number }[] = [
     { id: 'equipe', nome: 'Integrantes', n: equipe.length },
     { id: 'escalas', nome: 'Escalas', n: escalas.length },
+    ...(ministerio.tem_musicas ? [{ id: 'musicas' as Aba, nome: 'Músicas', n: -1 }] : []),
     { id: 'comunicados', nome: 'Comunicados', n: comunicados.length },
     { id: 'agenda', nome: 'Agenda', n: eventos.length },
   ]
@@ -217,7 +219,7 @@ export default function Ministerio() {
       <div className="eq-abas-internas" role="tablist">
         {abas.map((a) => (
           <button key={a.id} role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'ativo' : ''} onClick={() => mudarAba(a.id)}>
-            {a.nome} <span>{a.n}</span>
+            {a.nome} {a.n >= 0 && <span>{a.n}</span>}
           </button>
         ))}
       </div>
@@ -346,6 +348,8 @@ export default function Ministerio() {
             ))}
           </div>
         ))}
+
+      {aba === 'musicas' && ministerio.tem_musicas && <Musicas ministerioId={ministerio.id} gerir={gerir} />}
 
       {aba === 'comunicados' &&
         (comunicados.length === 0 ? (

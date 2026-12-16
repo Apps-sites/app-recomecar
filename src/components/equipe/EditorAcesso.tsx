@@ -16,6 +16,16 @@ export const TIPOS_CONTA: { tipo: TipoConta; nome: string; texto: string }[] = [
   { tipo: 'membro', nome: 'Membro', texto: 'Só a área do membro, sem a área da equipe.' },
 ]
 
+/** O tipo de conta atual de alguém: o líder é um servo com estrela num ministério */
+export function tipoDaConta(papel: Papel | undefined, lideraAlgum: boolean): TipoConta | null {
+  if (papel === 'admin') return 'admin'
+  if (papel === 'servo') return lideraAlgum ? 'lider' : 'servo'
+  if (papel === 'membro') return 'membro'
+  return null
+}
+
+export const NOME_TIPO: Record<TipoConta, string> = { admin: 'Administrador', lider: 'Líder de ministério', servo: 'Servo', membro: 'Membro' }
+
 const PAPEL_DO_TIPO: Record<TipoConta, Papel> = { admin: 'admin', lider: 'servo', servo: 'servo', membro: 'membro' }
 
 export default function EditorAcesso(props: {
@@ -69,7 +79,7 @@ export default function EditorAcesso(props: {
     if (error) return setErro(traduzErro(error.message))
     avisarPedidosMudaram()
     avisarNotificacoesMudaram()
-    props.onSalvo(props.aprovar ? 'Acesso aprovado.' : 'Acesso atualizado.')
+    props.onSalvo(props.aprovar ? 'Acesso aprovado.' : `Agora a conta é: ${NOME_TIPO[novoTipo]}.`)
   }
 
   async function recusar() {
@@ -92,6 +102,20 @@ export default function EditorAcesso(props: {
   return (
     <div className="eq-editor-acesso eq-aparecer">
       {erro && <p className="eq-erro">{erro}</p>}
+      <fieldset className="eq-campo">
+        <legend>Tipo de conta</legend>
+        <div className="eq-opcoes-nivel">
+          {TIPOS_CONTA.map((n) => (
+            <label key={n.tipo} className={tipo === n.tipo ? 'ativo' : ''}>
+              <input type="radio" name={`nivel-${props.perfilId}`} checked={tipo === n.tipo} onChange={() => setTipo(n.tipo)} />
+              <span>
+                <strong>{n.nome}</strong>
+                <small>{n.texto}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {tipo !== 'membro' && (
       <fieldset className="eq-campo">
         <legend>Ministérios {marcados.length > 0 && <small>· {marcados.length} escolhido(s)</small>}</legend>
@@ -127,23 +151,9 @@ export default function EditorAcesso(props: {
         </ul>
       </fieldset>
       )}
-      <fieldset className="eq-campo">
-        <legend>Tipo de conta</legend>
-        <div className="eq-opcoes-nivel">
-          {TIPOS_CONTA.map((n) => (
-            <label key={n.tipo} className={tipo === n.tipo ? 'ativo' : ''}>
-              <input type="radio" name={`nivel-${props.perfilId}`} checked={tipo === n.tipo} onChange={() => setTipo(n.tipo)} />
-              <span>
-                <strong>{n.nome}</strong>
-                <small>{n.texto}</small>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <div className="eq-acoes-rapidas">
         <button className="eq-btn eq-btn-principal" onClick={() => salvar(tipo)} disabled={salvando}>
-          <Check size={18} aria-hidden="true" /> {props.aprovar ? 'Aprovar' : 'Salvar acesso'}
+          <Check size={18} aria-hidden="true" /> {props.aprovar ? 'Aprovar' : 'Salvar tipo de conta'}
         </button>
         {props.aprovar && (
           <button className="eq-btn eq-btn-perigo" onClick={recusar} disabled={salvando}>

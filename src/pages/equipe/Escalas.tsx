@@ -47,7 +47,7 @@ export default function Escalas() {
   const { pessoa, servoDe, liderDe } = useAuth()
   const acessos = useAcessos()
   const [params, setParams] = useSearchParams()
-  const aba: Aba = acessos.gerir && params.get('aba') !== 'minhas' ? 'equipe' : 'minhas'
+  const aba: Aba = params.get('aba') === 'minhas' ? 'minhas' : 'equipe'
   const filtro = params.get('ministerio') ?? ''
   const pedida = params.get('visao')
   const visao: Visao = pedida === 'semana' ? 'semana' : pedida === 'calendario' || pedida === 'mes' ? 'calendario' : 'lista'
@@ -80,7 +80,6 @@ export default function Escalas() {
   const visiveis = useMemo(() => {
     let lista = escalas ?? []
     if (aba === 'minhas') lista = lista.filter((e) => integrantes.some((i) => i.escala_id === e.id && i.pessoa_id === pessoa?.id))
-    if (aba === 'equipe' && !acessos.secretaria) lista = lista.filter((e) => liderDe.includes(e.ministerio_id))
     if (filtro) lista = lista.filter((e) => e.ministerio_id === filtro)
     return lista
   }, [escalas, integrantes, aba, filtro, pessoa?.id, acessos.secretaria, liderDe])
@@ -105,7 +104,7 @@ export default function Escalas() {
   }
 
   const abas: { id: Aba; nome: string }[] = [
-    ...(acessos.gerir ? [{ id: 'equipe' as Aba, nome: acessos.secretaria ? 'Todas' : 'Da minha equipe' }] : []),
+    { id: 'equipe', nome: acessos.secretaria ? 'Todas' : 'Dos meus ministérios' },
     { id: 'minhas', nome: 'Minhas' },
   ]
 
@@ -135,7 +134,7 @@ export default function Escalas() {
       ministerio={minM(e.ministerio_id)}
       integrantes={integrantes.filter((i) => i.escala_id === e.id)}
       eu={integrantes.find((i) => i.escala_id === e.id && i.pessoa_id === pessoa?.id)}
-      resumo={aba !== 'minhas' && giroMinisterio(e.ministerio_id, ctx)}
+      resumo={aba !== 'minhas'}
       equipe={integrantes
         .filter((i) => i.escala_id === e.id)
         .map((i) => (nomes[i.pessoa_id] ?? '').split(' ')[0])
@@ -148,7 +147,7 @@ export default function Escalas() {
     <div className="eq-pagina">
       <Cabecalho
         titulo="Escalas"
-        subtitulo={acessos.gerir ? 'Monte as escalas e acompanhe as confirmações.' : 'Confirme sua presença ou avise se não puder.'}
+        subtitulo={acessos.gerir ? 'Monte a escala do mês de cada ministério.' : 'Veja quem serve em cada culto dos seus ministérios.'}
         acao={
           acessos.gerir && (
             <Link to={linkMes} className="eq-btn eq-btn-principal">
@@ -259,7 +258,6 @@ export default function Escalas() {
                     itens.map((e) => {
                       const ints = integrantes.filter((i) => i.escala_id === e.id)
                       const eu = ints.find((i) => i.pessoa_id === pessoa?.id)
-                      const ok = ints.filter((i) => i.status === 'confirmado').length
                       return (
                         <Link key={e.id} to={`/equipe/escalas/${e.id}`} className="eq-semana-item" style={{ '--cor-min': corMinisterio(minM(e.ministerio_id)) } as React.CSSProperties}>
                           <strong>
@@ -267,7 +265,7 @@ export default function Escalas() {
                           </strong>
                           <small>
                             {minM(e.ministerio_id)?.nome}
-                            {eu ? ` · você: ${eu.funcao ?? 'escalado(a)'}` : ''} · {ok}/{ints.length} confirmados
+                            {eu ? ` · você: ${eu.funcao ?? 'escalado(a)'}` : ''} · {ints.length} escalado{ints.length === 1 ? '' : 's'}
                           </small>
                         </Link>
                       )

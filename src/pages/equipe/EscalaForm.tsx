@@ -7,7 +7,7 @@ import { useAcessos, useAuth } from '../../lib/auth'
 import { avisarNotificacoesMudaram, carregarIntegrantes, carregarIntegrantesVisiveis, carregarMinisterios, giroMinisterio, hojeISO } from '../../lib/equipe'
 import { supabase, traduzErro, type Escala, type IntegranteVisivel, type Ministerio } from '../../lib/supabase'
 
-const TITULOS = ['Culto da família', 'Culto de oração', 'Culto de jovens', 'Escola bíblica', 'Santa Ceia', 'Ensaio', 'Evento especial']
+const TITULOS = ['Culto da manhã', 'Culto da noite', 'Culto de quarta', 'Santa Ceia', 'Ensaio', 'Evento especial']
 
 export default function EscalaForm() {
   const { id } = useParams()
@@ -22,9 +22,9 @@ export default function EscalaForm() {
   const [equipes, setEquipes] = useState<IntegranteVisivel[]>([])
   const [carregando, setCarregando] = useState(true)
   const [ministerioId, setMinisterioId] = useState(params.get('ministerio') ?? '')
-  const [titulo, setTitulo] = useState('Culto da família')
+  const [titulo, setTitulo] = useState('Culto da noite')
   const [data, setData] = useState(hojeISO(1))
-  const [hora, setHora] = useState('18:00')
+  const [hora, setHora] = useState('19:00')
   const [local, setLocal] = useState('Templo')
   const [observacoes, setObservacoes] = useState('')
   /** pessoa_id → função */

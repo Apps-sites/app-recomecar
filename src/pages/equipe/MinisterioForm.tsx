@@ -16,6 +16,7 @@ export default function MinisterioForm() {
   const [icone, setIcone] = useState(ICONES_MINISTERIO[0].emoji)
   const [funcoes, setFuncoes] = useState<string[]>([])
   const [cuidaVisitantes, setCuidaVisitantes] = useState(false)
+  const [temMusicas, setTemMusicas] = useState(false)
   const [novaFuncao, setNovaFuncao] = useState('')
   const [ordem, setOrdem] = useState(99)
   const [erro, setErro] = useState('')
@@ -42,6 +43,7 @@ export default function MinisterioForm() {
           setIcone(m.icone ?? ICONES_MINISTERIO[0].emoji)
           setFuncoes(m.funcoes ?? [])
           setCuidaVisitantes(!!m.cuida_visitantes)
+          setTemMusicas(!!m.tem_musicas)
           setOrdem(m.ordem)
         }
         setCarregando(false)
@@ -59,7 +61,7 @@ export default function MinisterioForm() {
     setErro('')
     if (nome.trim().length < 2) return setErro('Digite o nome do ministério.')
     setSalvando(true)
-    const dados = { nome: nome.trim(), descricao: descricao.trim() || null, icone, funcoes, ordem, cuida_visitantes: cuidaVisitantes }
+    const dados = { nome: nome.trim(), descricao: descricao.trim() || null, icone, funcoes, ordem, cuida_visitantes: cuidaVisitantes, tem_musicas: temMusicas }
     const r = editando
       ? await supabase.from('ministerios').update(dados).eq('id', id!)
       : await supabase.from('ministerios').insert(dados).select().maybeSingle()
@@ -148,6 +150,10 @@ export default function MinisterioForm() {
         <label className="eq-aceite">
           <input type="checkbox" checked={cuidaVisitantes} onChange={(e) => setCuidaVisitantes(e.target.checked)} />
           <span>Acompanha os visitantes: o líder e os servos deste ministério veem e cuidam dos visitantes.</span>
+        </label>
+        <label className="eq-aceite">
+          <input type="checkbox" checked={temMusicas} onChange={(e) => setTemMusicas(e.target.checked)} />
+          <span>Tem lista de músicas: aparece a aba "Músicas" na página do ministério.</span>
         </label>
         <p className="eq-suave">Líderes e integrantes são escolhidos na página do ministério ou em "Servos e líderes".</p>
         <button className="eq-btn eq-btn-principal eq-btn-largo" disabled={salvando}>

@@ -3440,3 +3440,95 @@ html[data-letra='enorme'] .eq-modulos-grade {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+.eq-voce-escalado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  font-weight: 650;
+  color: var(--eq-turquesa-2);
+  border-color: var(--eq-turquesa);
+}
+
+/* Músicas do ministério */
+.eq-musicas {
+  display: grid;
+  gap: 0.8rem;
+}
+.eq-ritmo-opcoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.eq-musica {
+  flex-wrap: wrap;
+}
+.eq-musica-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 12px;
+  background: var(--eq-turquesa-claro);
+  color: var(--eq-turquesa-2);
+}
+.eq-musica-icone.lenta {
+  background: rgb(122 167 240 / 16%);
+  color: #9dbdf5;
+}
+.eq-musica-tags {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.eq-tag-ritmo,
+.eq-tag-tom {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.eq-tag-ritmo.rapida {
+  background: var(--eq-turquesa-claro);
+  color: var(--eq-turquesa-2);
+}
+.eq-tag-ritmo.lenta {
+  background: rgb(122 167 240 / 16%);
+  color: #9dbdf5;
+}
+.eq-tag-tom {
+  background: var(--eq-alerta-claro);
+  color: var(--eq-alerta);
+}
+.eq-musica-acoes {
+  display: flex;
+  gap: 0.3rem;
+}
+.eq-editor-largo {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.6rem;
+}
+.eq-tipo-conta {
+  justify-self: start;
+  margin-top: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--eq-cartao-2);
+  color: var(--eq-suave);
+}
+.eq-tipo-conta.tipo-admin {
+  background: var(--eq-alerta-claro);
+  color: var(--eq-alerta);
+}
+.eq-tipo-conta.tipo-lider,
+.eq-tipo-conta.tipo-servo {
+  background: var(--eq-turquesa-claro);
+  color: var(--eq-turquesa-2);
+}

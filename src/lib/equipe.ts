@@ -331,30 +331,20 @@ export async function carregarNotificacoes(ctx: Contexto, perfil: Perfil | null,
   const ministerios = await carregarMinisterios()
   const nomeMin = (id: string | null) => ministerios.find((m) => m.id === id)?.nome ?? ''
 
-  // Minhas escalas aguardando resposta
+  // Escalas em que fui colocado(a)
   const escalas = await carregarEscalas(ctx, hojeISO())
   const integrantes = await carregarIntegrantes(escalas.map((e) => e.id))
   for (const i of integrantes) {
     const e = escalas.find((x) => x.id === i.escala_id)
     if (!e) continue
-    if (i.pessoa_id === pessoaId && i.status === 'pendente')
+    if (i.pessoa_id === pessoaId)
       lista.push({
         id: `esc-${e.id}`,
         tipo: i.alterada ? 'alteracao' : 'escala',
         titulo: i.alterada ? 'A escala mudou' : 'Você foi escalado(a)',
-        texto: `${nomeMin(e.ministerio_id)} · ${dataAmigavel(e.data)}, ${horaCurta(e.hora)}${i.alterada ? ' — confirme de novo' : ''}`,
+        texto: `${nomeMin(e.ministerio_id)} · ${dataAmigavel(e.data)}, ${horaCurta(e.hora)}${i.alterada ? ' — data ou horário mudou' : ''}`,
         para: `/equipe/escalas/${e.id}`,
         quando: e.atualizado_em,
-      })
-    // Para quem organiza: alguém avisou que não pode
-    if (i.status === 'indisponivel' && i.pessoa_id !== pessoaId && giroMinisterio(e.ministerio_id, ctx) && !ctx.acessos.secretaria)
-      lista.push({
-        id: `ind-${e.id}-${i.pessoa_id}`,
-        tipo: 'indisponivel',
-        titulo: 'Alguém não poderá servir',
-        texto: `${nomeMin(e.ministerio_id)} · ${dataAmigavel(e.data)}${i.motivo ? ` — "${i.motivo}"` : ''}`,
-        para: `/equipe/escalas/${e.id}`,
-        quando: i.respondido_em ?? e.atualizado_em,
       })
   }
 

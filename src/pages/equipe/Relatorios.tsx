@@ -76,9 +76,6 @@ export default function Relatorios() {
 
   if (!d) return <Carregando />
   const servos = new Set(d.vinculos.map((v) => v.pessoa_id)).size
-  const confirmados = d.integrantes.filter((i) => i.status === 'confirmado').length
-  const indisponiveis = d.integrantes.filter((i) => i.status === 'indisponivel').length
-  const taxa = d.integrantes.length ? Math.round((confirmados / d.integrantes.length) * 100) : 0
   const visitantesMes = d.visitantes.filter((v) => v.criado_em >= new Date(Date.now() - 30 * 864e5).toISOString()).length
 
   return (
@@ -87,7 +84,7 @@ export default function Relatorios() {
       <div className="eq-kpis">
         <Indicador icone={Users} valor={d.pessoas.length} rotulo="Pessoas cadastradas" />
         <Indicador icone={UserCheck} valor={servos} rotulo={`Servos (${d.pessoas.length ? Math.round((servos / d.pessoas.length) * 100) : 0}% da igreja)`} />
-        <Indicador icone={CalendarCheck} valor={`${taxa}%`} rotulo="Presenças confirmadas" />
+        <Indicador icone={CalendarCheck} valor={d.escalas.length} rotulo="Escalas (60 dias)" />
         <Indicador icone={Megaphone} valor={d.comunicados.length} rotulo="Comunicados em 30 dias" />
         <Indicador icone={ChartColumn} valor={visitantesMes} rotulo="Visitantes em 30 dias" />
       </div>
@@ -112,7 +109,7 @@ export default function Relatorios() {
         <section className="eq-cartao eq-form">
           <h2>Escalas</h2>
           <p className="eq-suave">
-            {d.escalas.length} escalas · {d.integrantes.length} participações · {confirmados} confirmadas · {indisponiveis} indisponíveis
+            {d.escalas.length} escalas · {d.integrantes.length} participações
           </p>
           <Barras
             itens={d.ministerios

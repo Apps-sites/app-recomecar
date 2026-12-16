@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { corMinisterio, dataAmigavel, horaCurta, tempoAtras } from '../../lib/equipe'
 import type { Comunicado, Escala, Evento, Integrante, Ministerio } from '../../lib/supabase'
 import { NOMES_PUBLICO } from '../../lib/supabase'
-import { Barra, Calendario, IconeMinisterio, Selo } from './ui'
+import { Calendario, IconeMinisterio } from './ui'
 
 export function CartaoEscala(props: {
   escala: Escala
@@ -12,14 +12,12 @@ export function CartaoEscala(props: {
   integrantes: Integrante[]
   /** Minha participação (mostra o meu status) */
   eu?: Integrante
-  /** Mostra a barra de confirmações (para quem organiza) */
+  /** Mostra quantas pessoas estão escaladas (para quem organiza) */
   resumo?: boolean
   /** Primeiros nomes de quem serve ("Ana, Carlos, Joana") */
   equipe?: string
 }) {
   const { escala: e, ministerio: m, integrantes, eu } = props
-  const confirmados = integrantes.filter((i) => i.status === 'confirmado').length
-  const fora = integrantes.filter((i) => i.status === 'indisponivel').length
   return (
     <Link to={`/equipe/escalas/${e.id}`} className="eq-cartao eq-escala" style={{ '--cor-min': corMinisterio(m) } as React.CSSProperties}>
       <Calendario data={e.data} />
@@ -39,19 +37,10 @@ export function CartaoEscala(props: {
         {props.equipe && <span className="eq-escala-equipe">Equipe: {props.equipe}</span>}
         {eu && (
           <span className="eq-escala-eu">
-            <Selo status={eu.status} />
-            {eu.funcao && <span className="eq-funcao">{eu.funcao}</span>}
-            {eu.alterada && eu.status === 'pendente' && <span className="eq-tag-alerta">Mudou</span>}
+            <span className="eq-funcao">Você{eu.funcao ? `: ${eu.funcao}` : ' está escalado(a)'}</span>
           </span>
         )}
-        {props.resumo && (
-          <span className="eq-escala-resumo">
-            <Barra valor={confirmados} total={integrantes.length} rotulo={`${confirmados} de ${integrantes.length} confirmados`} />
-            <small>
-              {confirmados}/{integrantes.length} confirmados{fora ? ` · ${fora} indisponíve${fora > 1 ? 'is' : 'l'}` : ''}
-            </small>
-          </span>
-        )}
+        {props.resumo && !props.equipe && <small className="eq-escala-equipe">{integrantes.length} pessoa{integrantes.length === 1 ? '' : 's'} escalada{integrantes.length === 1 ? '' : 's'}</small>}
       </span>
     </Link>
   )

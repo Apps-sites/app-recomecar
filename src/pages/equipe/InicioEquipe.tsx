@@ -1,13 +1,11 @@
 // Página inicial da área da equipe: um painel para cada nível de acesso
 import {
-  Bell,
   Cake,
   CalendarDays,
   CalendarPlus,
   ChartColumn,
   Check,
   ChevronRight,
-  CircleAlert,
   ClipboardList,
   HandHeart,
   History,
@@ -17,6 +15,7 @@ import {
   QrCode,
   ShieldCheck,
   Siren,
+  UserCheck,
   UserPlus,
   Users,
   UsersRound,
@@ -29,7 +28,6 @@ import { useNotificacoes } from '../../components/Layout'
 import { useAcessos, useAuth, type Nivel } from '../../lib/auth'
 import { diasParaAniversario, quandoAniversario } from '../../lib/datas'
 import {
-  avisarNotificacoesMudaram,
   carregarComunicados,
   carregarEscalas,
   carregarEventos,
@@ -143,19 +141,13 @@ function MeusMinisterios({ ministerios, servoDe, liderDe }: { ministerios: Minis
   )
 }
 
-/** Minhas escalas com o botão de confirmar direto no painel */
-function MinhasEscalas({ dados, recarregar }: { dados: Dados; recarregar: () => void }) {
+/** Minhas próximas escalas */
+function MinhasEscalas({ dados }: { dados: Dados }) {
   const { pessoa } = useAuth()
   const minhas = dados.escalas
     .map((e) => ({ e, eu: dados.integrantes.find((i) => i.escala_id === e.id && i.pessoa_id === pessoa?.id) }))
     .filter((x): x is { e: Escala; eu: Integrante } => !!x.eu)
     .slice(0, 4)
-
-  async function confirmar(e: Escala) {
-    await supabase.from('escala_integrantes').update({ status: 'confirmado', motivo: null }).eq('escala_id', e.id).eq('pessoa_id', pessoa!.id)
-    avisarNotificacoesMudaram()
-    recarregar()
-  }
 
   return (
     <Secao titulo="Minhas próximas escalas" para="/equipe/escalas">
@@ -164,19 +156,7 @@ function MinhasEscalas({ dados, recarregar }: { dados: Dados; recarregar: () => 
       ) : (
         <div className="eq-lista">
           {minhas.map(({ e, eu }) => (
-            <div key={e.id} className="eq-escala-com-acao">
-              <CartaoEscala escala={e} ministerio={dados.ministerios.find((m) => m.id === e.ministerio_id)} integrantes={[]} eu={eu} />
-              {eu.status === 'pendente' && (
-                <div className="eq-acoes-rapidas">
-                  <button className="eq-btn eq-btn-principal" onClick={() => confirmar(e)}>
-                    <Check size={18} aria-hidden="true" /> Confirmar presença
-                  </button>
-                  <Link to={`/equipe/escalas/${e.id}?responder=nao`} className="eq-btn eq-btn-suave">
-                    <CircleAlert size={18} aria-hidden="true" /> Informar indisponibilidade
-                  </Link>
-                </div>
-              )}
-            </div>
+            <CartaoEscala key={e.id} escala={e} ministerio={dados.ministerios.find((m) => m.id === e.ministerio_id)} integrantes={[]} eu={eu} />
           ))}
         </div>
       )}
@@ -245,24 +225,16 @@ function Avisos() {
 function PainelServo() {
   const { pessoa, perfil, servoDe, liderDe } = useAuth()
   const acessos = useAcessos()
-  const { dados, recarregar } = useDadosEquipe()
+  const { dados } = useDadosEquipe()
   if (!dados) return <Carregando />
-  const pendentes = dados.integrantes.filter((i) => i.pessoa_id === pessoa?.id && i.status === 'pendente').length
   return (
     <div className="eq-pagina">
       <Boas
         titulo={`Olá, ${primeiroNome(pessoa?.nome || perfil?.nome) || 'irmão(ã)'}!`}
         subtitulo={servoDe.length ? 'Confira suas atividades na igreja.' : 'Seu acesso foi liberado. Em breve você será incluído(a) nos ministérios.'}
-        aviso={
-          pendentes > 0 && (
-            <Link to="/equipe/escalas" className="eq-boas-aviso">
-              <ClipboardList size={18} aria-hidden="true" /> {pendentes} escala{pendentes > 1 ? 's' : ''} aguardando sua confirmação
-            </Link>
-          )
-        }
       />
       <MeusMinisterios ministerios={dados.ministerios} servoDe={servoDe} liderDe={liderDe} />
-      <MinhasEscalas dados={dados} recarregar={recarregar} />
+      <MinhasEscalas dados={dados} />
       <Avisos />
       {acessos.visitantes && (
         <Secao titulo="Recepção">
@@ -285,7 +257,7 @@ function PainelServo() {
 function PainelLider() {
   const { liderDe, pessoa, perfil } = useAuth()
   const acessos = useAcessos()
-  const { dados, recarregar } = useDadosEquipe()
+  const { dados } = useDadosEquipe()
   const [vinculos, setVinculos] = useState<MembroMinisterio[]>([])
   const [querServir, setQuerServir] = useState<SolicitacaoServo[]>([])
   useEffect(() => {
@@ -301,8 +273,6 @@ function PainelLider() {
   const minhasEquipes = dados.ministerios.filter((m) => liderDe.includes(m.id))
   const escalasEquipe = dados.escalas.filter((e) => liderDe.includes(e.ministerio_id))
   const intEquipe = dados.integrantes.filter((i) => escalasEquipe.some((e) => e.id === i.escala_id))
-  const confirmados = intEquipe.filter((i) => i.status === 'confirmado').length
-  const indisponiveis = intEquipe.filter((i) => i.status === 'indisponivel').length
   const pessoasEquipe = new Set(vinculos.map((v) => v.pessoa_id)).size
 
   return (
@@ -311,8 +281,7 @@ function PainelLider() {
       <div className="eq-kpis">
         <Indicador icone={UsersRound} valor={pessoasEquipe} rotulo="Integrantes" para="/equipe/ministerios" />
         <Indicador icone={ClipboardList} valor={escalasEquipe.length} rotulo="Escalas próximas" para="/equipe/escalas" />
-        <Indicador icone={Check} valor={intEquipe.length ? `${Math.round((confirmados / intEquipe.length) * 100)}%` : '—'} rotulo="Confirmações" />
-        <Indicador icone={Bell} valor={indisponiveis} rotulo="Indisponíveis" destaque={indisponiveis > 0} para="/equipe/escalas" />
+        <Indicador icone={UserCheck} valor={intEquipe.length} rotulo="Pessoas escaladas" para="/equipe/escalas" />
       </div>
       <div className="eq-atalhos">
         <Link to="/equipe/escalas/mes" className="eq-atalho">
@@ -356,7 +325,7 @@ function PainelLider() {
           </div>
         )}
       </Secao>
-      <MinhasEscalas dados={dados} recarregar={recarregar} />
+      <MinhasEscalas dados={dados} />
       <Secao titulo="Minhas equipes" para="/equipe/ministerios">
         <div className="eq-modulos">
           {minhasEquipes.map((m) => (
@@ -437,8 +406,6 @@ export function PainelAdmin() {
   const visitantesRecentes = resumo.visitantes.filter((v) => v.criado_em >= mes).length
   const aguardando = resumo.visitantes.filter(precisaContato).length
   const pedidosTotal = resumo.solicitacoes + resumo.pedidos
-  const ate7 = hojeISO(7)
-  const semConfirmacao = dados.escalas.filter((e) => e.data <= ate7 && dados.integrantes.some((i) => i.escala_id === e.id && i.status === 'pendente')).length
   const nomes = {
     pessoas: Object.fromEntries(resumo.pessoas.map((p) => [p.id, p.nome])),
     ministerios: Object.fromEntries(dados.ministerios.map((m) => [m.id, m.nome])),
@@ -447,7 +414,6 @@ export function PainelAdmin() {
   const pendencias = [
     { n: pedidosTotal, icone: Inbox, titulo: `${pedidosTotal} ${pedidosTotal === 1 ? 'solicitação pendente' : 'solicitações pendentes'}`, texto: 'Acessos e pedidos dos líderes', para: '/equipe/solicitacoes', nivel: 'alta' },
     { n: aguardando, icone: HandHeart, titulo: `${aguardando} ${aguardando === 1 ? 'visitante aguarda' : 'visitantes aguardam'} contato`, texto: 'Ainda ninguém falou com eles', para: '/equipe/visitantes', nivel: 'alta' },
-    { n: semConfirmacao, icone: ClipboardList, titulo: `${semConfirmacao} ${semConfirmacao === 1 ? 'escala' : 'escalas'} sem confirmação`, texto: 'Nos próximos 7 dias', para: '/equipe/escalas', nivel: 'media' },
     { n: resumo.urgentes, icone: Siren, titulo: `${resumo.urgentes} ${resumo.urgentes === 1 ? 'comunicado importante' : 'comunicados importantes'}`, texto: 'Urgentes que você ainda não leu', para: '/equipe/comunicados', nivel: 'media' },
   ].filter((x) => x.n > 0)
 

@@ -8,11 +8,11 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js'
 type Linha = Record<string, unknown>
 type Tabela =
   | 'perfis' | 'visitantes' | 'contatos' | 'convites' | 'pessoas' | 'familias' | 'ministerios' | 'ministerio_membros'
-  | 'escalas' | 'escala_integrantes' | 'comunicados' | 'comunicado_leituras' | 'eventos' | 'pedidos_equipe' | 'auditoria'
+  | 'escalas' | 'escala_integrantes' | 'comunicados' | 'comunicado_leituras' | 'eventos' | 'pedidos_equipe' | 'auditoria' | 'musicas'
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v9'
+const CHAVE_BANCO = 'recomecar-demo-banco-v10'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -109,7 +109,7 @@ const MINISTERIOS: [string, string, string, string[]][] = [
 ]
 
 function pessoasEMinisterios(idDonaCida: unknown) {
-  const ministerios = MINISTERIOS.map(([icone, nome, descricao, funcoes], i) => ({ id: `min-${i + 1}`, ordem: i + 1, icone, nome, descricao, funcoes, cuida_visitantes: nome === 'Acolhimento' }))
+  const ministerios = MINISTERIOS.map(([icone, nome, descricao, funcoes], i) => ({ id: `min-${i + 1}`, ordem: i + 1, icone, nome, descricao, funcoes, cuida_visitantes: nome === 'Acolhimento', tem_musicas: nome === 'Louvor' }))
   const min = (nome: string) => ministerios.find((m) => m.nome === nome)!.id
 
   const familias: Linha[] = []
@@ -213,15 +213,15 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   const domingo = diaDaSemana(0)
   const quarta = diaDaSemana(3)
   const sabado = diaDaSemana(6)
-  escala('Louvor', 'Culto da família', domingo, '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [camila, 'Teclado', 'confirmado'], [mateus, 'Bateria'], [vitoria, 'Vocal', 'indisponivel', 'Vou viajar com a família']], 'Chegar 1 hora antes para a passagem de som.')
-  escala('Louvor', 'Culto de oração', quarta, '19:30:00', [[debora, 'Vocal', 'confirmado'], [camila, 'Teclado']])
-  escala('Mídia', 'Culto da família', domingo, '18:00:00', [[gustavo, 'Transmissão', 'confirmado'], [mateus, 'Projeção', 'pendente', undefined, true]], 'Testar o novo projetor antes do culto.')
-  escala('Jovens', 'Culto de jovens', sabado, '19:00:00', [[ricardo, 'Coordenação', 'confirmado'], [mateus, 'Auxiliar', 'confirmado'], [gustavo, 'Participante']])
-  escala('Diaconia', 'Culto da família', domingo, '18:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'confirmado'], [sebastiao, 'Diácono', 'indisponivel', 'Consulta médica']], 'Domingo de Santa Ceia.')
-  escala('Sonoplastia', 'Culto da família', domingo, '18:00:00', [[tiago, 'Operador(a) de som', 'confirmado'], [sergio, 'Auxiliar de som']], 'Testar os microfones sem fio antes do culto.')
-  escala('Acolhimento', 'Culto da família', domingo, '18:00:00', [[ana, 'Acolhimento', 'confirmado'], [carlos, 'Acolhimento'], [joana, 'Recepcionista', 'confirmado']])
-  escala('Louvor', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [mateus, 'Bateria', 'confirmado'], [vitoria, 'Vocal', 'confirmado']])
-  escala('Diaconia', 'Culto da família', diaDaSemana(0, -7), '18:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'indisponivel', 'Trabalho']])
+  escala('Louvor', 'Culto da noite', domingo, '19:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [camila, 'Teclado', 'confirmado'], [mateus, 'Bateria'], [vitoria, 'Vocal', 'indisponivel', 'Vou viajar com a família']], 'Chegar 1 hora antes para a passagem de som.')
+  escala('Louvor', 'Culto de quarta', quarta, '19:30:00', [[debora, 'Vocal', 'confirmado'], [camila, 'Teclado']])
+  escala('Mídia', 'Culto da noite', domingo, '19:00:00', [[gustavo, 'Transmissão', 'confirmado'], [mateus, 'Projeção', 'pendente', undefined, true]], 'Testar o novo projetor antes do culto.')
+  escala('Jovens', 'Culto da manhã', domingo, '09:00:00', [[ricardo, 'Coordenação', 'confirmado'], [mateus, 'Auxiliar', 'confirmado'], [gustavo, 'Participante']])
+  escala('Diaconia', 'Culto da noite', domingo, '19:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'confirmado'], [sebastiao, 'Diácono', 'indisponivel', 'Consulta médica']], 'Domingo de Santa Ceia.')
+  escala('Sonoplastia', 'Culto da noite', domingo, '19:00:00', [[tiago, 'Operador(a) de som', 'confirmado'], [sergio, 'Auxiliar de som']], 'Testar os microfones sem fio antes do culto.')
+  escala('Acolhimento', 'Culto da noite', domingo, '19:00:00', [[ana, 'Acolhimento', 'confirmado'], [carlos, 'Acolhimento'], [joana, 'Recepcionista', 'confirmado']])
+  escala('Louvor', 'Culto da noite', diaDaSemana(0, -7), '19:00:00', [[ricardo, 'Ministro(a) de louvor', 'confirmado'], [debora, 'Vocal', 'confirmado'], [mateus, 'Bateria', 'confirmado'], [vitoria, 'Vocal', 'confirmado']])
+  escala('Diaconia', 'Culto da noite', diaDaSemana(0, -7), '19:00:00', [[antonio, 'Diácono', 'confirmado'], [paulo, 'Diácono', 'indisponivel', 'Trabalho']])
 
   const comunicados: Linha[] = []
   const comunicado = (titulo: string, texto: string, publico: string, ministerio: string | null, autor_id: string, autor_nome: string, dias: number, urgente = false) =>
@@ -231,7 +231,7 @@ function pessoasEMinisterios(idDonaCida: unknown) {
   comunicado('Ensaio no sábado', 'Ensaio às 15h no templo. Vamos passar as músicas novas da Ceia.', 'ministerio', 'Louvor', 'demo-ricardo', 'Ricardo Alves', 1)
   comunicado('Novo projetor', 'O projetor novo já está instalado. Quem estiver na projeção, chegue 30 minutos antes para testar.', 'ministerio', 'Mídia', 'demo-joana', 'Joana Ribeiro', 3)
   comunicado('Reunião de líderes', 'Líderes: reunião na quinta-feira, às 20h, para o planejamento do próximo trimestre.', 'lideres', null, ID_PASTOR_DEMO, 'Pastor (demonstração)', 4)
-  comunicado('Escala da Ceia', 'Confiram a escala da Ceia. Quem não puder, avise pelo app até sexta.', 'ministerio', 'Diaconia', 'demo-joana', 'Joana Ribeiro', 5)
+  comunicado('Escala da Ceia', 'A escala da Ceia já está no app. Confiram as suas datas.', 'ministerio', 'Diaconia', 'demo-joana', 'Joana Ribeiro', 5)
 
   const eventos: Linha[] = []
   const evento = (titulo: string, data: string, hora: string | null, local: string | null, ministerio: string | null, descricao: string | null = null) =>
@@ -252,7 +252,18 @@ function pessoasEMinisterios(idDonaCida: unknown) {
     { id: 1, quando: atras(30), autor_id: 'demo-joana', autor_nome: 'Joana Ribeiro', tabela: 'ministerio_membros', acao: 'insert', registro: null, detalhes: { depois: { funcao: 'Bateria' } } },
   ]
 
-  return { pessoas, familias, ministerios, ministerio_membros, escalas, escala_integrantes, comunicados, comunicado_leituras: [], eventos, pedidos_equipe, auditoria }
+  const musicas: Linha[] = (
+    [
+      ['Grande é o Senhor', 'Adhemar de Campos', 'rapida', 'G'],
+      ['Ressuscita-me', 'Aline Barros', 'lenta', 'D'],
+      ['Faz chover', 'Fernandinho', 'rapida', 'A'],
+      ['Lugar secreto', 'Gabriela Rocha', 'lenta', null],
+      ['Deus de promessas', 'Davi Sacer', 'lenta', 'E'],
+      ['Aclame ao Senhor', 'Diante do Trono', 'rapida', 'C'],
+    ] as [string, string, string, string | null][]
+  ).map(([nome, artista, ritmo, tom], i) => ({ id: novoId(), ministerio_id: min('Louvor'), nome, artista, ritmo, tom, criado_por: 'demo-ricardo', criado_em: atras(20 - i) }))
+
+  return { pessoas, familias, ministerios, ministerio_membros, escalas, escala_integrantes, comunicados, comunicado_leituras: [], eventos, pedidos_equipe, auditoria, musicas }
 }
 
 /** Próximo dia da semana (0 = domingo) a partir de hoje, mais `extra` dias, em AAAA-MM-DD */
@@ -456,6 +467,7 @@ class Consulta implements PromiseLike<Resultado> {
     if (this.tabela === 'pessoas')
       return { id: novoId(), whatsapp: null, email: null, nascimento: null, bairro: null, situacao: 'membro', membro_desde: null, familia_id: null, parentesco: null, perfil_id: null, visitante_id: null, criado_em: agora, ...d }
     if (this.tabela === 'familias') return { id: novoId(), criado_em: agora, ...d }
+    if (this.tabela === 'musicas') return { id: novoId(), artista: null, tom: null, criado_por: eu, criado_em: agora, ...d }
     if (this.tabela === 'ministerio_membros') return { funcao: null, lider: false, desde: agora, ...d }
     return { criado_em: agora, ...d }
   }
@@ -464,7 +476,7 @@ class Consulta implements PromiseLike<Resultado> {
 const dadosVazios: Record<Tabela, true> = {
   perfis: true, visitantes: true, contatos: true, convites: true, pessoas: true, familias: true, ministerios: true,
   ministerio_membros: true, escalas: true, escala_integrantes: true, comunicados: true, comunicado_leituras: true,
-  eventos: true, pedidos_equipe: true, auditoria: true,
+  eventos: true, pedidos_equipe: true, auditoria: true, musicas: true,
 }
 
 /** Chaves primárias compostas (para recusar repetidos, como o banco real) */
