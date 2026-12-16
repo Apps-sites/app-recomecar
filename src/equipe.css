@@ -1585,6 +1585,10 @@ button.eq-chip {
   background: transparent !important;
   padding-left: 0;
 }
+.eq-busca input:focus,
+.eq-busca input:focus-visible {
+  outline: none !important;
+}
 .eq-busca:focus-within {
   border-color: var(--eq-turquesa);
   box-shadow: 0 0 0 4px rgb(19 168 149 / 16%);
@@ -3531,4 +3535,31 @@ html[data-letra='enorme'] .eq-modulos-grade {
 .eq-tipo-conta.tipo-servo {
   background: var(--eq-turquesa-claro);
   color: var(--eq-turquesa-2);
+}
+
+/* Adicionar servo: lista dos membros */
+.eq-sugestoes-lista {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+.eq-sugestao-nome {
+  flex: 1;
+  min-width: 0;
+}
+.eq-tag-conta,
+.eq-tag-sem-conta {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.eq-tag-conta {
+  background: var(--eq-turquesa-claro);
+  color: var(--eq-turquesa-2);
+}
+.eq-tag-sem-conta {
+  background: var(--eq-cartao-2);
+  color: var(--eq-suave);
 }

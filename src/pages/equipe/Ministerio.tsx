@@ -382,11 +382,13 @@ export default function Ministerio() {
 }
 
 /** Líder (ou administração) inclui alguém já cadastrado ou cadastra um servo novo */
+type Candidato = { pessoa_id: string; nome: string; tem_conta: boolean; tem_email: boolean }
+
 function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onAdicionado: (msg: string) => void }) {
   const [modo, setModo] = useState<'buscar' | 'novo'>('buscar')
   const [busca, setBusca] = useState('')
-  const [sugestoes, setSugestoes] = useState<{ pessoa_id: string; nome: string }[] | null>(null)
-  const [escolhida, setEscolhida] = useState<{ pessoa_id: string; nome: string } | null>(null)
+  const [sugestoes, setSugestoes] = useState<Candidato[] | null>(null)
+  const [escolhida, setEscolhida] = useState<Candidato | null>(null)
   const [funcao, setFuncao] = useState('')
   const [novo, setNovo] = useState({ nome: '', whatsapp: '', email: '' })
   const [erro, setErro] = useState('')
@@ -397,17 +399,16 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
     if (props.destacar) caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [props.destacar])
 
-  // Busca no cadastro da igreja (no banco, só nomes; mínimo 3 letras)
+  // Lista do cadastro da igreja (só nomes): aparece sozinha e filtra ao digitar
   useEffect(() => {
     const termo = busca.trim()
-    if (termo.length < 3) return setSugestoes(null)
     let vivo = true
     const t = setTimeout(async () => {
       const { data, error } = await supabase.rpc('buscar_pessoas_para_ministerio', { p_ministerio: props.ministerio.id, p_termo: termo })
       if (!vivo) return
       if (error) return setErro(traduzErro(error.message))
-      setSugestoes((data as { pessoa_id: string; nome: string }[]) ?? [])
-    }, 300)
+      setSugestoes((data as Candidato[]) ?? [])
+    }, termo ? 300 : 0)
     return () => {
       vivo = false
       clearTimeout(t)
@@ -429,7 +430,13 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
     const { error } = await supabase.from('ministerio_membros').insert({ ministerio_id: props.ministerio.id, pessoa_id: escolhida.pessoa_id, funcao: funcao || null, lider: false })
     setSalvando(false)
     if (error) return setErro(traduzErro(error.message))
-    props.onAdicionado(`${escolhida.nome} agora faz parte de ${props.ministerio.nome}.`)
+    props.onAdicionado(
+      escolhida.tem_conta
+        ? `${escolhida.nome} agora é servo de ${props.ministerio.nome}. A área da equipe já está liberada para ela(e).`
+        : escolhida.tem_email
+          ? `${escolhida.nome} agora faz parte de ${props.ministerio.nome}. Quando entrar no app com o e-mail do cadastro, a área da equipe já estará liberada.`
+          : `${escolhida.nome} agora faz parte de ${props.ministerio.nome}. Ela(e) ainda não tem conta no app: para liberar a área da equipe, coloque o e-mail no cadastro da pessoa ou peça para criar a conta de membro.`,
+    )
     limpar()
   }
 
@@ -488,18 +495,23 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
           <>
             <label className="eq-busca">
               <Search size={18} aria-hidden="true" />
-              <input type="search" placeholder="Digite pelo menos 3 letras do nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar pessoa" />
+              <input type="search" placeholder="Procurar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar pessoa" />
             </label>
             {sugestoes && sugestoes.length > 0 && (
-              <ul className="eq-sugestoes">
-                {sugestoes.map((p) => (
-                  <li key={p.pessoa_id}>
-                    <button type="button" onClick={() => setEscolhida(p)}>
-                      <Avatar nome={p.nome} tamanho="p" /> {p.nome}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className="eq-suave">Toque no nome. Quem já tem conta no app ganha acesso à área da equipe na hora.</p>
+                <ul className="eq-sugestoes eq-sugestoes-lista">
+                  {sugestoes.map((p) => (
+                    <li key={p.pessoa_id}>
+                      <button type="button" onClick={() => setEscolhida(p)}>
+                        <Avatar nome={p.nome} tamanho="p" />
+                        <span className="eq-sugestao-nome">{p.nome}</span>
+                        <small className={p.tem_conta ? 'eq-tag-conta' : 'eq-tag-sem-conta'}>{p.tem_conta ? 'Tem conta' : 'Sem conta'}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             {sugestoes && sugestoes.length === 0 && (
               <p className="eq-suave">
@@ -524,6 +536,11 @@ function AdicionarServo(props: { ministerio: TMinisterio; destacar: boolean; onA
               <button type="button" className="eq-link" onClick={() => setEscolhida(null)}>
                 trocar
               </button>
+            </p>
+            <p className="eq-suave">
+              {escolhida.tem_conta
+                ? 'Ao incluir, a conta vira servo e a área da equipe é liberada na hora.'
+                : 'Ainda não tem conta no app. Fica no ministério e a área da equipe é liberada quando ela entrar com o e-mail do cadastro.'}
             </p>
             {seletorFuncao}
             <button className="eq-btn eq-btn-principal eq-btn-largo" onClick={incluir} disabled={salvando}>

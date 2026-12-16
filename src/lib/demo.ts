@@ -754,14 +754,18 @@ function executarRpc(nome: string, args: Linha): Resultado {
   if (nome === 'buscar_pessoas_para_ministerio') {
     if (!podeGerir(args.p_ministerio)) return negar
     const termo = String(args.p_termo ?? '').trim()
-    if (termo.length < 3) return { data: [], error: null }
     const tira = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     const lista = banco.pessoas
       .filter((p) => p.situacao !== 'visitante' && tira(String(p.nome)).includes(tira(termo)))
       .filter((p) => !banco.ministerio_membros.some((v) => v.ministerio_id === args.p_ministerio && v.pessoa_id === p.id))
       .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
-      .slice(0, 8)
-      .map((p) => ({ pessoa_id: p.id, nome: p.nome }))
+      .slice(0, 60)
+      .map((p) => ({
+        pessoa_id: p.id,
+        nome: p.nome,
+        tem_conta: banco.perfis.some((x) => x.id === p.perfil_id && ['admin', 'servo', 'membro', 'pendente'].includes(String(x.papel))),
+        tem_email: !!p.email,
+      }))
     return { data: lista, error: null }
   }
   if (nome === 'criar_conta') {
