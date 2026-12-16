@@ -7,16 +7,15 @@ import {
   type MembroMinisterio,
   type Ministerio,
   type Pessoa,
-  type Situacao,
 } from '../../lib/supabase'
 
-type Filtro = 'todos' | Situacao
+type Filtro = 'todos' | 'membro' | 'visitante' | 'servos'
 
 const FILTROS: { id: Filtro; nome: string }[] = [
   { id: 'todos', nome: 'Todos' },
   { id: 'membro', nome: 'Membros' },
-  { id: 'congregado', nome: 'Congregados' },
   { id: 'visitante', nome: 'Visitantes' },
+  { id: 'servos', nome: 'Servos' },
 ]
 
 /** Tira acentos para a busca achar "Sebastiao" e "Sebastião" */
@@ -48,14 +47,14 @@ export default function Pessoas() {
     }
   }, [])
 
+  // Servos: quem está em pelo menos um ministério
+  const servos = useMemo(() => new Set(vinculos.map((v) => v.pessoa_id)), [vinculos])
+  const passa = (p: Pessoa, f: Filtro) => f === 'todos' || (f === 'servos' ? servos.has(p.id) : p.situacao === f)
+
   const lista = useMemo(() => {
     const termo = semAcento(busca.trim())
-    return (pessoas ?? []).filter(
-      (p) =>
-        (filtro === 'todos' || p.situacao === filtro) &&
-        (!termo || semAcento(p.nome).includes(termo)),
-    )
-  }, [pessoas, filtro, busca])
+    return (pessoas ?? []).filter((p) => passa(p, filtro) && (!termo || semAcento(p.nome).includes(termo)))
+  }, [pessoas, filtro, busca, servos])
 
   const iconesDe = (id: string) =>
     vinculos
@@ -78,7 +77,7 @@ export default function Pessoas() {
         {FILTROS.map((f) => (
           <button key={f.id} className={filtro === f.id ? 'chip ativo' : 'chip'} onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id}>
             {f.nome}
-            {pessoas && <span className="chip-numero">{f.id === 'todos' ? pessoas.length : pessoas.filter((p) => p.situacao === f.id).length}</span>}
+            {pessoas && <span className="chip-numero">{pessoas.filter((p) => passa(p, f.id)).length}</span>}
           </button>
         ))}
       </div>
