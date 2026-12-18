@@ -18,6 +18,7 @@ import Cultos from './pages/publico/Cultos'
 import EmBreve from './pages/publico/EmBreve'
 import Igreja from './pages/publico/Igreja'
 import MinisteriosIgreja from './pages/publico/MinisteriosIgreja'
+import Oracao from './pages/publico/Oracao'
 import Aniversarios from './pages/equipe/Aniversarios'
 import FichaPessoa from './pages/equipe/FichaPessoa'
 import InicioEquipe from './pages/equipe/InicioEquipe'
@@ -137,6 +138,7 @@ export default function App() {
           <Route path="/igreja" element={<Igreja />} />
           <Route path="/cultos" element={<Cultos />} />
           <Route path="/ministerios" element={<MinisteriosIgreja />} />
+          <Route path="/oracao" element={<Oracao />} />
           <Route path="/em-breve/:id" element={<EmBreve />} />
           <Route path="/visitante" element={<CartaoVisitante />} />
           <Route path="/entrar" element={<Entrar />} />

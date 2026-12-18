@@ -1,5 +1,5 @@
+import { HeartHandshake } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Carregando } from '../../components/Blocos'
 import { supabase, type Ministerio } from '../../lib/supabase'
 import Publica from './Publica'
@@ -22,12 +22,11 @@ export default function MinisteriosIgreja() {
   }, [])
 
   return (
-    <Publica titulo="Ministérios">
-      <p className="suave">Cada ministério é uma forma de servir a Deus e às pessoas. Conheça:</p>
+    <Publica titulo="Ministérios" subtitulo="Cada ministério é uma forma de servir a Deus e às pessoas" icone={<HeartHandshake size={30} strokeWidth={1.8} />}>
       {!ministerios && <Carregando />}
       <ul className="cartoes">
         {ministerios?.map((m) => (
-          <li key={m.id} className="cartao-ministerio">
+          <li key={m.id} className="cartao-ministerio cartao-ministerio-publico">
             <div className="ministerio-cabeca">
               <span className="ministerio-icone" aria-hidden="true">
                 {m.icone}
@@ -40,13 +39,6 @@ export default function MinisteriosIgreja() {
           </li>
         ))}
       </ul>
-      <section className="painel-bloco destaque-suave" style={{ marginTop: '1rem' }}>
-        <h2>Quer servir?</h2>
-        <p>Entre na área do membro para falar direto com o líder do ministério.</p>
-        <Link to="/membro/ministerios" className="botao principal grande">
-          Quero servir
-        </Link>
-      </section>
     </Publica>
   )
 }

@@ -9,10 +9,11 @@ type Linha = Record<string, unknown>
 type Tabela =
   | 'perfis' | 'visitantes' | 'contatos' | 'convites' | 'pessoas' | 'familias' | 'ministerios' | 'ministerio_membros'
   | 'escalas' | 'escala_integrantes' | 'comunicados' | 'comunicado_leituras' | 'eventos' | 'pedidos_equipe' | 'auditoria' | 'musicas'
+  | 'pedidos_oracao' | 'oracoes'
 type Banco = Record<Tabela, Linha[]>
 type Resultado = { data: unknown; error: { message: string } | null }
 
-const CHAVE_BANCO = 'recomecar-demo-banco-v11'
+const CHAVE_BANCO = 'recomecar-demo-banco-v12'
 const CHAVE_SESSAO = 'recomecar-demo-sessao-v1'
 const CHAVE_PERSONA = 'recomecar-demo-persona-v1'
 export const ID_PASTOR_DEMO = 'demo-pastor'
@@ -263,7 +264,19 @@ function pessoasEMinisterios(idDonaCida: unknown) {
     ] as [string, string, string, string | null][]
   ).map(([nome, artista, ritmo, tom], i) => ({ id: novoId(), ministerio_id: min('Louvor'), nome, artista, ritmo, tom, criado_por: 'demo-ricardo', criado_em: atras(20 - i) }))
 
-  return { pessoas, familias, ministerios, ministerio_membros, escalas, escala_integrantes, comunicados, comunicado_leituras: [], eventos, pedidos_equipe, auditoria, musicas }
+  const pedidos_oracao: Linha[] = [
+    { id: 'or-1', autor: 'demo-lourdes', nome: 'Lourdes Mendes', contato: null, anonimo: false, texto: 'Pela saúde do meu marido, que vai fazer uma cirurgia no joelho na semana que vem.', para: 'igreja', respondido: false, testemunho: null, oculto: false, criado_em: atras(1, 3) },
+    { id: 'or-2', autor: 'demo-mateus', nome: 'Mateus Pereira', contato: null, anonimo: false, texto: 'Pela minha prova do Enem e pela direção de Deus na escolha do curso.', para: 'igreja', respondido: true, testemunho: 'Passei! Muito obrigado a todos que oraram. Deus é fiel! 🙌', oculto: false, criado_em: atras(12) },
+    { id: 'or-3', autor: 'demo-ana', nome: 'Ana Paula Souza', contato: null, anonimo: true, texto: 'Pela restauração de uma família muito querida.', para: 'igreja', respondido: false, testemunho: null, oculto: false, criado_em: atras(3) },
+    { id: 'or-4', autor: null, nome: 'Cláudia (visitante)', contato: '31988887777', anonimo: false, texto: 'Estou passando por um momento difícil no trabalho e gostaria de conversar com o pastor.', para: 'pastor', respondido: false, testemunho: null, oculto: false, criado_em: atras(0, 5) },
+  ]
+  const oracoes: Linha[] = [
+    ...['demo-ricardo', 'demo-ana', 'demo-mateus'].map((perfil_id) => ({ pedido_id: 'or-1', perfil_id, criado_em: atras(1) })),
+    ...['demo-ricardo', 'demo-lourdes', 'demo-ana', ID_PASTOR_DEMO].map((perfil_id) => ({ pedido_id: 'or-2', perfil_id, criado_em: atras(10) })),
+    { pedido_id: 'or-3', perfil_id: 'demo-lourdes', criado_em: atras(2) },
+  ]
+
+  return { pessoas, familias, ministerios, ministerio_membros, escalas, escala_integrantes, comunicados, comunicado_leituras: [], eventos, pedidos_equipe, auditoria, musicas, pedidos_oracao, oracoes }
 }
 
 /** Próximo dia da semana (0 = domingo) a partir de hoje, mais `extra` dias, em AAAA-MM-DD */
@@ -476,7 +489,7 @@ class Consulta implements PromiseLike<Resultado> {
 const dadosVazios: Record<Tabela, true> = {
   perfis: true, visitantes: true, contatos: true, convites: true, pessoas: true, familias: true, ministerios: true,
   ministerio_membros: true, escalas: true, escala_integrantes: true, comunicados: true, comunicado_leituras: true,
-  eventos: true, pedidos_equipe: true, auditoria: true, musicas: true,
+  eventos: true, pedidos_equipe: true, auditoria: true, musicas: true, pedidos_oracao: true, oracoes: true,
 }
 
 /** Chaves primárias compostas (para recusar repetidos, como o banco real) */
@@ -641,6 +654,7 @@ function executarRpc(nome: string, args: Linha): Resultado {
   for (const t of Object.keys(dadosVazios) as Tabela[]) banco[t] ??= []
   const eu = personaDemo()
   const euPerfil = banco.perfis.find((p) => p.id === eu)
+  if (nome.endsWith('oracao') || nome === 'orar_por' || nome === 'mural_oracao') return rpcOracao(banco, nome, args, euPerfil)
   if (nome === 'definir_minha_foto') {
     if (euPerfil) euPerfil.foto = args.p_foto ?? null
     gravarBanco(banco)
@@ -902,4 +916,76 @@ function executarRpc(nome: string, args: Linha): Resultado {
     return { data: null, error: null }
   }
   return { data: null, error: { message: `Função ${nome} não existe na demonstração.` } }
+}
+
+// Pedidos de oração (mesmas regras de supabase/migrations/0020_pedidos_de_oracao.sql)
+function rpcOracao(banco: Banco, nome: string, args: Linha, euPerfil: Linha | undefined): Resultado {
+  const logado = !!lerSessao() && !!euPerfil && ['admin', 'servo', 'membro'].includes(String(euPerfil.papel))
+  const eu = logado ? String(euPerfil!.id) : null
+  const admin = logado && euPerfil!.papel === 'admin'
+  const erro = (message: string): Resultado => ({ data: null, error: { message } })
+  const visivel = (p: Linha) => admin || (eu && p.autor === eu) || (p.para === 'igreja' && !p.oculto)
+  const pedido = banco.pedidos_oracao.find((p) => p.id === args.p_pedido)
+  if (nome === 'mural_oracao') {
+    if (!logado) return erro('Entre no app para ver o mural.')
+    const lista = banco.pedidos_oracao
+      .filter(visivel)
+      .sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))
+      .map((p) => ({
+        ...p,
+        autor: undefined,
+        nome: p.anonimo && !admin ? null : p.nome,
+        contato: admin ? p.contato : null,
+        meu: p.autor === eu,
+        orando: banco.oracoes.filter((o) => o.pedido_id === p.id).length,
+        eu_orei: banco.oracoes.some((o) => o.pedido_id === p.id && o.perfil_id === eu),
+      }))
+    return { data: lista, error: null }
+  }
+  if (nome === 'pedir_oracao') {
+    const texto = String(args.p_texto ?? '').trim()
+    if (texto.length < 3) return erro('Escreva o seu pedido de oração.')
+    let para = String(args.p_para ?? 'igreja')
+    let anonimo = !!args.p_anonimo
+    let quem = String(args.p_nome ?? '').trim()
+    if (logado) quem ||= nomeDemo(banco, eu!)
+    else {
+      if (quem.length < 2) return erro('Escreva o seu nome.')
+      para = 'pastor'
+      anonimo = false
+    }
+    const id = novoId()
+    banco.pedidos_oracao.push({ id, autor: eu, nome: quem.slice(0, 80), contato: String(args.p_contato ?? '').trim() || null, anonimo: anonimo && para === 'igreja', texto: texto.slice(0, 1000), para, respondido: false, testemunho: null, oculto: false, criado_em: new Date().toISOString() })
+    gravarBanco(banco)
+    return { data: id, error: null }
+  }
+  if (!logado) return erro('Entre no app para continuar.')
+  if (!pedido || !visivel(pedido)) return erro('Pedido não encontrado.')
+  if (nome === 'orar_por') {
+    const ja = banco.oracoes.some((o) => o.pedido_id === pedido.id && o.perfil_id === eu)
+    banco.oracoes = ja ? banco.oracoes.filter((o) => !(o.pedido_id === pedido.id && o.perfil_id === eu)) : [...banco.oracoes, { pedido_id: pedido.id, perfil_id: eu, criado_em: new Date().toISOString() }]
+    gravarBanco(banco)
+    return { data: !ja, error: null }
+  }
+  if (nome === 'oracao_respondida') {
+    if (pedido.autor !== eu && !admin) return erro('Só quem fez o pedido pode marcar.')
+    pedido.respondido = !!args.p_respondido
+    pedido.testemunho = pedido.respondido ? String(args.p_testemunho ?? '').trim().slice(0, 600) || null : null
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'ocultar_pedido_oracao') {
+    if (!admin) return erro('Somente o administrador.')
+    pedido.oculto = args.p_oculto ?? true
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  if (nome === 'apagar_pedido_oracao') {
+    if (pedido.autor !== eu && !admin) return erro('Só quem fez o pedido pode apagar.')
+    banco.pedidos_oracao = banco.pedidos_oracao.filter((p) => p.id !== pedido.id)
+    banco.oracoes = banco.oracoes.filter((o) => o.pedido_id !== pedido.id)
+    gravarBanco(banco)
+    return { data: null, error: null }
+  }
+  return erro('Função desconhecida.')
 }
