@@ -3591,3 +3591,6 @@ html[data-letra='enorme'] .eq-modulos-grade {
   top: 1rem;
   right: 1rem;
 }
+.eq-com-acoes:has(> .eq-btn-icone) > .eq-cartao {
+  padding-right: 3.75rem;
+}

@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardList, List, Plus } from 'lucide-react'
+import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardList, List, Pencil, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CartaoEscala } from '../../components/equipe/cartoes'
@@ -128,19 +128,25 @@ export default function Escalas() {
   }
 
   const cartao = (e: Escala) => (
-    <CartaoEscala
-      key={e.id}
-      escala={e}
-      ministerio={minM(e.ministerio_id)}
-      integrantes={integrantes.filter((i) => i.escala_id === e.id)}
-      eu={integrantes.find((i) => i.escala_id === e.id && i.pessoa_id === pessoa?.id)}
-      resumo={aba !== 'minhas'}
-      equipe={integrantes
-        .filter((i) => i.escala_id === e.id)
-        .map((i) => (nomes[i.pessoa_id] ?? '').split(' ')[0])
-        .filter(Boolean)
-        .join(', ')}
-    />
+    <div key={e.id} className="eq-com-acoes">
+      <CartaoEscala
+        escala={e}
+        ministerio={minM(e.ministerio_id)}
+        integrantes={integrantes.filter((i) => i.escala_id === e.id)}
+        eu={integrantes.find((i) => i.escala_id === e.id && i.pessoa_id === pessoa?.id)}
+        resumo={aba !== 'minhas'}
+        equipe={integrantes
+          .filter((i) => i.escala_id === e.id)
+          .map((i) => (nomes[i.pessoa_id] ?? '').split(' ')[0])
+          .filter(Boolean)
+          .join(', ')}
+      />
+      {giroMinisterio(e.ministerio_id, ctx) && (
+        <Link to={`/equipe/escalas/${e.id}/editar`} className="eq-btn-icone" aria-label={`Editar ${e.titulo}`} title="Editar">
+          <Pencil size={16} aria-hidden="true" />
+        </Link>
+      )}
+    </div>
   )
 
   return (

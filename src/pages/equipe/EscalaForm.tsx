@@ -129,6 +129,12 @@ export default function EscalaForm() {
   }
 
   if (carregando) return <Carregando />
+  if (editando && ministerioId && !ministerios.some((m) => m.id === ministerioId))
+    return (
+      <div className="eq-pagina eq-estreita">
+        <Cabecalho titulo="Editar escala" voltar={`/equipe/escalas/${id}`} subtitulo="Somente o administrador e o líder deste ministério editam esta escala." />
+      </div>
+    )
   if (!ministerios.length)
     return (
       <div className="eq-pagina">
@@ -141,7 +147,7 @@ export default function EscalaForm() {
       <Cabecalho
         titulo={editando ? 'Editar escala' : 'Escala avulsa'}
         voltar={editando ? `/equipe/escalas/${id}` : '/equipe/escalas'}
-        subtitulo={editando ? 'Se mudar data, horário ou local, todos precisarão confirmar de novo.' : undefined}
+        subtitulo={editando ? 'Se mudar data, horário ou local, quem está escalado é avisado no app.' : undefined}
       />
       <form className="eq-cartao eq-form" onSubmit={salvar}>
         {erro && <p className="eq-erro">{erro}</p>}
