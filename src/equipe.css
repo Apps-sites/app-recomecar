@@ -3563,3 +3563,16 @@ html[data-letra='enorme'] .eq-modulos-grade {
   background: var(--eq-cartao-2);
   color: var(--eq-suave);
 }
+
+.eq-tag-evento {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #c7b6ff;
+  background: rgb(139 92 246 / 18%);
+  border: 1px solid rgb(139 92 246 / 35%);
+  vertical-align: middle;
+}

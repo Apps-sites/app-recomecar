@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Cabecalho, Carregando, IconeMinisterio } from '../../components/equipe/ui'
 import { CULTOS } from '../../config'
 import { useAcessos, useAuth } from '../../lib/auth'
-import { avisarNotificacoesMudaram, carregarEscalas, carregarIntegrantes, carregarIntegrantesVisiveis, carregarMinisterios, dataAmigavel, dataLocal, giroMinisterio, hojeISO, horaCurta, isoDe, nomeDoMes } from '../../lib/equipe'
+import { avisarNotificacoesMudaram, carregarEscalas, carregarEventos, carregarIntegrantes, carregarIntegrantesVisiveis, carregarMinisterios, dataAmigavel, dataLocal, giroMinisterio, hojeISO, horaCurta, isoDe, nomeDoMes } from '../../lib/equipe'
 import { supabase, traduzErro, type Escala, type IntegranteVisivel, type Ministerio } from '../../lib/supabase'
 
 /** Um culto do mês. Com id, a escala já existe. */
@@ -16,6 +16,8 @@ type Vaga = {
   hora: string
   titulo: string
   local: string
+  /** Veio de um evento da agenda */
+  evento?: boolean
   /** pessoa_id → função */
   escalados: Record<string, string>
   originais: Record<string, string>
@@ -107,7 +109,9 @@ export default function EscalaMes() {
     setErro('')
     ;(async () => {
       const fim = isoDe(new Date(dataLocal(`${mes}-01`).getFullYear(), dataLocal(`${mes}-01`).getMonth() + 1, 0))
-      const existentes = (await carregarEscalas(ctx, `${mes}-01`, fim)).filter((e) => e.ministerio_id === ministerioId)
+      const inicio = `${mes}-01` < hojeISO() ? hojeISO() : `${mes}-01`
+      const [todas, eventos] = await Promise.all([carregarEscalas(ctx, `${mes}-01`, fim), carregarEventos(ctx, inicio, fim)])
+      const existentes = todas.filter((e) => e.ministerio_id === ministerioId)
       const ints = await carregarIntegrantes(existentes.map((e) => e.id))
       if (!vivo) return
       const lista: Vaga[] = existentes.map((e) => {
@@ -115,6 +119,13 @@ export default function EscalaMes() {
         return { chave: e.id, id: e.id, data: e.data, hora: e.hora.slice(0, 5), titulo: e.titulo, local: e.local, escalados: mapa, originais: { ...mapa } }
       })
       for (const c of cultosDoMes(mes)) if (!lista.some((v) => v.data === c.data && v.hora === c.hora)) lista.push({ ...c, escalados: {}, originais: {} })
+      // Eventos da agenda (de toda a equipe ou deste ministério) também entram para escalar
+      for (const ev of eventos.filter((e) => !e.ministerio_id || e.ministerio_id === ministerioId)) {
+        const hora = (ev.hora ?? '19:00').slice(0, 5)
+        const ja = lista.find((v) => v.data === ev.data && v.hora === hora)
+        if (ja) ja.evento = ja.evento || ja.titulo === ev.titulo
+        else lista.push({ chave: `ev-${ev.id}`, data: ev.data, hora, titulo: ev.titulo, local: ev.local || 'Templo', evento: true, escalados: {}, originais: {} })
+      }
       setVagas(lista.sort(ordenar))
     })()
     return () => {
@@ -233,7 +244,7 @@ export default function EscalaMes() {
 
   return (
     <div className="eq-pagina eq-estreita">
-      <Cabecalho titulo="Escala do mês" voltar="/equipe/escalas" subtitulo="Marque quem serve em cada culto do mês. Cada pessoa recebe as suas datas no app e confirma." />
+      <Cabecalho titulo="Escala do mês" voltar="/equipe/escalas" subtitulo="Marque quem serve em cada culto e evento do mês. Cada pessoa vê as suas datas no app." />
 
       <div className="eq-cartao eq-form">
         {ministerios.length > 1 && (
@@ -298,6 +309,7 @@ export default function EscalaMes() {
                         {' '}
                         · {horaCurta(v.hora)} · {v.titulo}
                       </span>
+                      {v.evento && <span className="eq-tag-evento">Evento da agenda</span>}
                     </div>
                     <button type="button" className="eq-btn-icone" onClick={() => tirarData(v)} aria-label={`Tirar ${dataAmigavel(v.data)} da escala`}>
                       <X size={18} aria-hidden="true" />

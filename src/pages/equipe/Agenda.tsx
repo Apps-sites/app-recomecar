@@ -213,6 +213,7 @@ function FormEvento(props: { ministerios: Ministerio[]; inicial: string; onFecha
             </option>
           ))}
         </select>
+        <small className="eq-suave">O evento aparece na “Escala do mês” para os ministérios escalarem quem vai servir.</small>
       </label>
       <label className="eq-campo">
         <span>Detalhes</span>
