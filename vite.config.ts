@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// O app é publicado em https://<usuario>.github.io/app-recomecar/
+// Na Vercel o app fica na raiz (https://recomecar.vercel.app/);
+// no GitHub Pages, em https://apps-sites.github.io/app-recomecar/
 export default defineConfig({
-  base: '/app-recomecar/',
+  base: process.env.VERCEL ? '/' : '/app-recomecar/',
   plugins: [react()],
 })
