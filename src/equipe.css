@@ -3582,3 +3582,12 @@ html[data-letra='enorme'] .eq-modulos-grade {
   display: inline-flex;
   gap: 0.4rem;
 }
+
+.eq-com-acoes {
+  position: relative;
+}
+.eq-com-acoes > .eq-btn-icone {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
