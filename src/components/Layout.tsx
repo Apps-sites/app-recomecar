@@ -49,7 +49,8 @@ export const NAVEGACAO: Record<Nivel, Item[]> = {
     { para: '/equipe', nome: 'Início', icone: House },
     { para: '/equipe/ministerios', nome: 'Equipe', icone: UsersRound, tambem: ['/equipe/ministerios', '/equipe/aniversarios'] },
     { para: '/equipe/escalas', nome: 'Escalas', icone: ClipboardList },
-    { para: '/equipe/comunicados', nome: 'Comunicados', icone: Megaphone },
+    { para: '/equipe/agenda', nome: 'Agenda', icone: CalendarDays },
+    { para: '/equipe/comunicados', nome: 'Avisos', icone: Megaphone },
   ],
   servo: [
     { para: '/equipe', nome: 'Início', icone: House },

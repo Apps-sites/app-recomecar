@@ -185,7 +185,8 @@
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
   background: rgb(16 24 23 / 86%);
   backdrop-filter: saturate(180%) blur(16px);
@@ -3575,4 +3576,9 @@ html[data-letra='enorme'] .eq-modulos-grade {
   background: rgb(139 92 246 / 18%);
   border: 1px solid rgb(139 92 246 / 35%);
   vertical-align: middle;
+}
+
+.eq-acoes-evento {
+  display: inline-flex;
+  gap: 0.4rem;
 }
